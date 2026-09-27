@@ -1,14 +1,14 @@
 (ns propagators.infra.debug-test
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is]]
-            [propagators.infra.core :as core]
             [propagators.infra.debug :as debug]
             [propagators.infra.helpers.task-queue :as tq]
             [propagators.infra.ids :as ids]
             [propagators.infra.message :refer [message]]
             [propagators.infra.network :as net]
             [propagators.infra.network-builder :as nb]
-            [propagators.infra.propagator :as prop]))
+            [propagators.infra.propagator :as prop]
+            [propagators.infra.runner :as runner]))
 
 (deftest run-tasks-debug-runs-and-logs
   (let [in-id (ids/new-node-id)
@@ -59,8 +59,12 @@
           [middle-id]
           [out-id])
          n1)
-        result (debug/with-activation-profile profile
-                 (core/run-tasks (tq/enqueue tq/empty-queue first-prop) n2))
+        result (debug/with-activation-profile
+                 profile
+                 (runner/completed-network
+                  (runner/run-network
+                   (tq/enqueue tq/empty-queue first-prop)
+                   n2)))
         report (debug/activation-profile-report profile)
         by-name (into {} (map (juxt :prop-name identity)) (:by-name report))]
     (is (= 3 (net/network-cell-strongest result out-id)))

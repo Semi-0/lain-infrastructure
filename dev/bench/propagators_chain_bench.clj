@@ -6,10 +6,10 @@
             [propagators.infra.cells.merge :as merge]
             [propagators.infra.cells.value :refer [cell-value-equal?]]
             [propagators.infra.propagator :refer [compound-propagator]]
-            [propagators.infra.core :refer [run-tasks]]
             [propagators.infra.helpers.task-queue :as tq]
             [propagators.infra.ids :refer [new-node-id]]
             [propagators.infra.network :as net]
+            [propagators.infra.network-builder :as nb]
             [propagators.infra.stdlib.boundary :refer [bi-sync-closure]]
             [propagators.infra.stdlib.prop :refer [id]]))
 
@@ -50,7 +50,7 @@
   (net/assoc-net-cell n cell-id (cell/cell v v)))
 
 (defn- run-prop [n prop-id]
-  (run-tasks (tq/enqueue tq/empty-queue prop-id) n))
+  (nb/run-propagators n (tq/enqueue tq/empty-queue prop-id)))
 
 (defn- run-compound-chain [n prop-ids]
   (reduce run-prop n prop-ids))

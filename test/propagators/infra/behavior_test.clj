@@ -2,7 +2,6 @@
   (:require [clojure.test :refer [deftest is testing]]
             [propagators.infra.cells.merge :as merge]
             [propagators.infra.cells.value :as value]
-            [propagators.infra.compile :as compile]
             [propagators.infra.datastructures.behavior :as behavior]
             [propagators.infra.datastructures.compound-object :as obj]
             [propagators.infra.ids :refer [new-node-id]]
@@ -12,11 +11,11 @@
 
 (defn- install-protocol
   [n]
-  (compile/install-and-run n (protocol/install-cell-protocol)))
+  (protocol/prefer-direct-standard-protocols n))
 
 (defn- install-behavior
   [n]
-  (compile/install-and-run n (protocol/install-behavior-protocol)))
+  (protocol/prefer-direct-standard-protocols n))
 
 (defn- behavior-net
   []
