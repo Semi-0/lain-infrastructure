@@ -36,3 +36,13 @@ slot synchronization remains bidirectional; reducer and subnet semantics remain
 owned by their existing propagators. Layered-procedure materialization remains.
 
 See [migration evidence](doc/continuation-runner-port.md).
+
+## Network facts
+
+[Complete Net triples](doc/net-facts.md) provide lossless in-process conversion and
+recipe-based executable rewrites into a separate immutable Net. Meander examples
+and the independent three-second test runner are test-only.
+
+```sh
+clojure -M:facts-test
+```

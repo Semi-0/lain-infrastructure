@@ -1,0 +1,48 @@
+{
+  "suite": "compiler",
+  "source_commits": {
+    "infrastructure_base": "12112d2bd937dd968f143bcd85f9656ed026ddb3",
+    "compiler": "13226e68af47343c8a90903ab806ada70430d382"
+  },
+  "started_at": "2026-10-08T20:53:56.975713Z",
+  "finished_at": "2026-10-08T20:54:00.482165Z",
+  "individual_deadline_ms": 3000,
+  "summary": {
+    "test": 2,
+    "pass": 12,
+    "fail": 0,
+    "error": 0
+  },
+  "maximum_ms": 1363.454458,
+  "namespaces": {
+    "propagators.infra.network-facts.compiler-roundtrip-test": {
+      "tests": 2,
+      "pass": 12,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 1363.454458
+    }
+  },
+  "tests": [
+    {
+      "test": "propagators.infra.network-facts.compiler-roundtrip-test/compiler-produced-net-round-trip-before-and-after-activation",
+      "ms": 1363.454458,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.compiler-roundtrip-test/compiler-round-trip-late-binding-independent-copies",
+      "ms": 290.557625,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    }
+  ]
+}

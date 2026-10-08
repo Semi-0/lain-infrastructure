@@ -1,0 +1,2357 @@
+{
+  "suite": "infrastructure",
+  "source_commits": {
+    "infrastructure_base": "12112d2bd937dd968f143bcd85f9656ed026ddb3",
+    "compiler": "13226e68af47343c8a90903ab806ada70430d382"
+  },
+  "started_at": "2026-10-08T20:58:18.124847Z",
+  "finished_at": "2026-10-08T20:58:22.080237Z",
+  "individual_deadline_ms": 3000,
+  "summary": {
+    "test": 214,
+    "pass": 941,
+    "fail": 0,
+    "error": 0
+  },
+  "maximum_ms": 70.900834,
+  "namespaces": {
+    "propagators.infra.behavior-algebra-test": {
+      "tests": 7,
+      "pass": 9,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 9.299667
+    },
+    "propagators.infra.behavior-arithmetic-test": {
+      "tests": 7,
+      "pass": 18,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 15.664542
+    },
+    "propagators.infra.behavior-test": {
+      "tests": 10,
+      "pass": 60,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 28.89925
+    },
+    "propagators.infra.bool4-test": {
+      "tests": 6,
+      "pass": 35,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 0.82125
+    },
+    "propagators.infra.cell-protocol-test": {
+      "tests": 8,
+      "pass": 64,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 70.900834
+    },
+    "propagators.infra.combinator-test": {
+      "tests": 2,
+      "pass": 5,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 1.621
+    },
+    "propagators.infra.compound-object-network-slot-test": {
+      "tests": 18,
+      "pass": 71,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 12.632292
+    },
+    "propagators.infra.debug-test": {
+      "tests": 2,
+      "pass": 11,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 2.947959
+    },
+    "propagators.infra.dispatch-test": {
+      "tests": 3,
+      "pass": 6,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 3.527584
+    },
+    "propagators.infra.event-test": {
+      "tests": 7,
+      "pass": 22,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 3.040125
+    },
+    "propagators.infra.experimental.runner-compound-chain-test": {
+      "tests": 8,
+      "pass": 36,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 20.867208
+    },
+    "propagators.infra.experimental.runner-compound-trace-test": {
+      "tests": 8,
+      "pass": 123,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 39.834333
+    },
+    "propagators.infra.experimental.runner-constructor-test": {
+      "tests": 10,
+      "pass": 38,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 41.244833
+    },
+    "propagators.infra.gur-test": {
+      "tests": 2,
+      "pass": 5,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 0.325209
+    },
+    "propagators.infra.install-test": {
+      "tests": 12,
+      "pass": 21,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 3.626833
+    },
+    "propagators.infra.layered-procedure-test": {
+      "tests": 16,
+      "pass": 45,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 23.965459
+    },
+    "propagators.infra.named-network-test": {
+      "tests": 11,
+      "pass": 45,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 2.281208
+    },
+    "propagators.infra.network-facts.accessor-test": {
+      "tests": 3,
+      "pass": 42,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 22.394333
+    },
+    "propagators.infra.network-facts.codec-test": {
+      "tests": 7,
+      "pass": 47,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 2.11775
+    },
+    "propagators.infra.network-facts.rewrite-test": {
+      "tests": 5,
+      "pass": 29,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 8.727458
+    },
+    "propagators.infra.network-facts.validation-test": {
+      "tests": 10,
+      "pass": 23,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 8.962208
+    },
+    "propagators.infra.network-patch-test": {
+      "tests": 5,
+      "pass": 29,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 1.541583
+    },
+    "propagators.infra.reducer-cell-test": {
+      "tests": 14,
+      "pass": 27,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 14.59225
+    },
+    "propagators.infra.relationship-observer-test": {
+      "tests": 8,
+      "pass": 21,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 4.016083
+    },
+    "propagators.infra.runner-test": {
+      "tests": 3,
+      "pass": 12,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 2.345791
+    },
+    "propagators.infra.structural-records-test": {
+      "tests": 4,
+      "pass": 30,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 1.244417
+    },
+    "propagators.infra.tms-test": {
+      "tests": 13,
+      "pass": 46,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 17.196958
+    },
+    "propagators.infra.visualizer-test": {
+      "tests": 5,
+      "pass": 21,
+      "fail": 0,
+      "error": 0,
+      "maximum_ms": 2.538333
+    }
+  },
+  "tests": [
+    {
+      "test": "propagators.infra.behavior-algebra-test/history-addition-synchronizes-temporal-overlap",
+      "ms": 9.299667,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-algebra-test/history-join-all-synchronizes-every-input",
+      "ms": 4.688708,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-algebra-test/history-join-handles-explicit-open-intervals",
+      "ms": 0.645667,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-algebra-test/history-join-supports-keyed-synchronization",
+      "ms": 2.90225,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-algebra-test/history-negation-is-value-negation",
+      "ms": 1.711417,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-algebra-test/history-point-interval-join-does-not-imply-continuation",
+      "ms": 1.033458,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-algebra-test/history-union-is-idempotent",
+      "ms": 2.131,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-arithmetic-test/behavior-arithmetic-reacts-to-later-same-timestamp-merge",
+      "ms": 15.664542,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-arithmetic-test/behavior-negation-and-minus-use-retained-history",
+      "ms": 3.449792,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-arithmetic-test/behavior-plus-does-not-treat-points-as-continuing",
+      "ms": 2.466333,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-arithmetic-test/behavior-plus-joins-all-input-arguments",
+      "ms": 3.905125,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-arithmetic-test/behavior-plus-merges-point-values-at-the-same-timestamp",
+      "ms": 2.120625,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-arithmetic-test/behavior-plus-synchronizes-interval-overlap",
+      "ms": 2.303417,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-arithmetic-test/behavior-plus-unions-reactive-identities",
+      "ms": 1.589667,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-test/behavior-duplicate-and-conflicting-same-tick-events",
+      "ms": 28.89925,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-test/behavior-event-before-reducer-install-computes-point-history",
+      "ms": 3.989833,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-test/behavior-history-reducers-are-explicit-about-continuation",
+      "ms": 12.820958,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-test/behavior-history-state-is-slot-addressable",
+      "ms": 0.754583,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-test/behavior-late-out-of-order-event-reorders-retained-history",
+      "ms": 12.509042,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-test/behavior-protocol-merges-by-reducer-and-source-evidence",
+      "ms": 2.6785,
+      "counts": {
+        "test": 1,
+        "pass": 7,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-test/behavior-reducer-before-later-event-updates-through-slot-topology",
+      "ms": 5.663417,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-test/behavior-values-carry-reactive-identities",
+      "ms": 3.868625,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-test/behavior-values-survive-compound-network-slot-accessors",
+      "ms": 14.74975,
+      "counts": {
+        "test": 1,
+        "pass": 13,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.behavior-test/behavior-window-reducer-retains-last-n-point-records",
+      "ms": 10.427291,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.bool4-test/bool4-and-truth-table",
+      "ms": 0.747542,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.bool4-test/bool4-implies-truth-table",
+      "ms": 0.698709,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.bool4-test/bool4-join-truth-table",
+      "ms": 0.82125,
+      "counts": {
+        "test": 1,
+        "pass": 7,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.bool4-test/bool4-meet-truth-table",
+      "ms": 0.780917,
+      "counts": {
+        "test": 1,
+        "pass": 7,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.bool4-test/bool4-not-truth-table",
+      "ms": 0.428125,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.bool4-test/bool4-or-truth-table",
+      "ms": 0.669875,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.cell-protocol-test/dependency-protocol-merges-by-base-and-unions-sources",
+      "ms": 3.10675,
+      "counts": {
+        "test": 1,
+        "pass": 7,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.cell-protocol-test/intensity-protocol-merges-and-selects-highest-intensity",
+      "ms": 4.302042,
+      "counts": {
+        "test": 1,
+        "pass": 12,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.cell-protocol-test/layered-arithmetic-adds-intensity-layers",
+      "ms": 70.900834,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.cell-protocol-test/protocol-falls-back-to-built-in-merge-and-strongest",
+      "ms": 0.8765,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.cell-protocol-test/scheduler-wakes-only-when-protocol-strongest-changes",
+      "ms": 7.091792,
+      "counts": {
+        "test": 1,
+        "pass": 9,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.cell-protocol-test/scope-source-protocol-merges-and-selects-nearest-source",
+      "ms": 6.785875,
+      "counts": {
+        "test": 1,
+        "pass": 22,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.cell-protocol-test/semantic-compound-values-use-native-built-ins-without-protocol-installers",
+      "ms": 6.050959,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.cell-protocol-test/with-intensity-builds-compound-update-from-cells",
+      "ms": 1.748916,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.combinator-test/branch-selects-the-first-match-and-forwards-inputs",
+      "ms": 0.584125,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.combinator-test/branch-validates-its-clause-list",
+      "ms": 1.621,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/accessor-declaration-installs-canonical-cell-and-parent-routes",
+      "ms": 1.411458,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/accessor-declaration-is-refined-in-cell-content",
+      "ms": 0.633,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/accessor-declaration-merge-is-idempotent",
+      "ms": 1.184292,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/accessor-declaration-merge-is-order-independent",
+      "ms": 2.093125,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/late-accessors-read-settled-p-cons-chain",
+      "ms": 12.632292,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/network-cons-chain-routes-nested-car-cdr-accessors",
+      "ms": 5.799542,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/network-slot-activation-emits-accessor-declaration",
+      "ms": 0.655083,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/network-slot-fans-out-to-scoped-address-participants",
+      "ms": 2.424542,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/network-slot-install-does-not-touch-collection-cell",
+      "ms": 0.139416,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/network-slot-keeps-value-updates-off-the-collection-cell",
+      "ms": 1.198958,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/network-slot-late-second-accessor-update-reaches-first-accessor",
+      "ms": 1.562209,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/network-slot-preserves-plain-named-network-values-and-internals",
+      "ms": 1.958542,
+      "counts": {
+        "test": 1,
+        "pass": 9,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/network-slot-reads-map-vector-and-record-source-values",
+      "ms": 2.857833,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/network-slot-repeated-accessor-declaration-is-idempotent",
+      "ms": 0.675459,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/public-slot-defaults-use-network-slot",
+      "ms": 0.697125,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/slot-access-declares-one-live-fallback-for-a-missing-slot",
+      "ms": 0.657959,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/slot-access-does-not-pick-an-arbitrary-parent",
+      "ms": 1.399292,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.compound-object-network-slot-test/slot-access-reuses-one-existing-outer-cell",
+      "ms": 0.839167,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.debug-test/activation-profile-ranks-propagators-without-changing-evaluation",
+      "ms": 2.850458,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.debug-test/run-tasks-debug-runs-and-logs",
+      "ms": 2.947959,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.dispatch-test/filter-forwards-only-when-predicate-is-true",
+      "ms": 0.921375,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.dispatch-test/layered-object-policy-copies-result-bank-slots",
+      "ms": 2.428958,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.dispatch-test/select-one-policy-supports-generic-style-reduction",
+      "ms": 3.527584,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.event-test/event-compatibility-is-source-aware",
+      "ms": 1.561958,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.event-test/event-composite-timestamps-ignore-stale-duplicate-evidence",
+      "ms": 1.245417,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.event-test/event-composite-timestamps-keep-derived-freshness",
+      "ms": 0.637458,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.event-test/event-content-keeps-source-local-freshness",
+      "ms": 1.549167,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.event-test/event-contradictions-carry-canonical-evidence",
+      "ms": 0.712625,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.event-test/event-lift-applies-scalar-functions-to-compatible-events",
+      "ms": 3.040125,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.event-test/structural-event-contradictions-retain-provenance",
+      "ms": 0.498459,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-chain-test/all-chain-variants-preserve-the-value",
+      "ms": 20.867208,
+      "counts": {
+        "test": 1,
+        "pass": 18,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-chain-test/apply-closure-requires-the-specialized-evaluator",
+      "ms": 0.718667,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-chain-test/atomic-closure-runs-inner-net-and-discards-its-state",
+      "ms": 1.277,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-chain-test/compose-combinator-requires-a-fallback",
+      "ms": 0.217625,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-chain-test/compose-combinator-selects-one-ordered-handler",
+      "ms": 0.556666,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-chain-test/port-chain-routes-one-patch-per-stage",
+      "ms": 1.264417,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-chain-test/topology-cost-is-visible",
+      "ms": 0.62325,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-chain-test/unknown-port-is-an-explicit-failure",
+      "ms": 0.224792,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-trace-test/late-update-has-semantic-parity-and-no-new-topology",
+      "ms": 30.817458,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-trace-test/scoped-trace-matches-the-full-recursive-trace",
+      "ms": 39.834333,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-trace-test/settled-topology-does-not-report-duplicate-spawns",
+      "ms": 8.299583,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-trace-test/spawn-count-scales-with-real-compound-topology",
+      "ms": 28.676792,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-trace-test/trace-attributes-each-runtime-slot-sync-spawn",
+      "ms": 6.0695,
+      "counts": {
+        "test": 1,
+        "pass": 99,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-trace-test/trace-boundaries-fail-explicitly",
+      "ms": 0.739,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-trace-test/trace-summary-preserves-cause-and-spawn-kinds",
+      "ms": 8.230334,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-compound-trace-test/traced-runner-preserves-vanilla-compound-semantics",
+      "ms": 25.82,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-constructor-test/compound-object-cross-network-messages-run-with-generic-iterator",
+      "ms": 1.344708,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-constructor-test/compound-object-source-peer-and-scoped-routing-use-generic-iterator",
+      "ms": 3.741208,
+      "counts": {
+        "test": 1,
+        "pass": 7,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-constructor-test/controlled-runner-pauses-forks-and-rejects-stale-continuations",
+      "ms": 3.335792,
+      "counts": {
+        "test": 1,
+        "pass": 10,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-constructor-test/fifo-policy-preserves-order",
+      "ms": 0.237625,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-constructor-test/iterator-selects-one-continuation",
+      "ms": 1.251958,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-constructor-test/ranked-round-robin-orders-rounds-and-preserves-ties",
+      "ms": 0.710208,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-constructor-test/scheduler-runner-delivers-one-terminal-result",
+      "ms": 0.775584,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-constructor-test/scheduler-runner-reports-executor-rejection",
+      "ms": 1.964625,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-constructor-test/scheduler-runner-supports-immediate-and-delayed-continuations",
+      "ms": 8.860542,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.experimental.runner-constructor-test/trampoline-runner-is-stack-safe",
+      "ms": 41.244833,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.gur-test/accumulating-only-operations-are-not-public-defaults",
+      "ms": 0.237333,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.gur-test/public-gur-facade-delegates-to-flat-gur",
+      "ms": 0.325209,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/arithmetic-and-copy-compute-through-names",
+      "ms": 3.626833,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/custom-install-works-with-explicit-tag",
+      "ms": 0.4405,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/dollar-binds-map-and-vector-forms",
+      "ms": 0.541709,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/dollar-vector-form-validates-counts",
+      "ms": 0.422458,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/install-namespace-does-not-call-merge-cell-entry",
+      "ms": 1.232708,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/live-compound-object-installers-work-through-names",
+      "ms": 2.644416,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/named-when-uses-semantic-identity",
+      "ms": 0.785666,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/node-id-args-pass-through",
+      "ms": 0.467375,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/positional-when-remains-compatible",
+      "ms": 0.438375,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/reducer-slot-requires-merge-and-strongest-nets",
+      "ms": 0.539667,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/repeated-relation-install-is-idempotent",
+      "ms": 0.711291,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.install-test/unknown-args-auto-create-cells-and-reuse-ids",
+      "ms": 0.795917,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/apply-layered-carries-scope-provenance",
+      "ms": 9.807667,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/apply-layered-carries-scoped-operator-provenance",
+      "ms": 17.226625,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/apply-layered-computes-base-and-provenance",
+      "ms": 13.040583,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/apply-layered-divide-computes-base-and-provenance",
+      "ms": 13.130292,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/apply-layered-minus-computes-base-and-provenance",
+      "ms": 13.379667,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/apply-layered-times-computes-base-and-provenance",
+      "ms": 11.446,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/debugger-reports-layered-dispatch",
+      "ms": 14.815291,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/installed-layered-application-observes-late-procedure-layer",
+      "ms": 21.8665,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/layered-apply-bypasses-base-on-provenance-contradiction",
+      "ms": 5.733083,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/layered-contradiction-unions-scoped-operator-provenance",
+      "ms": 5.876125,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/layered-operator-reuses-and-observes-procedure-extension",
+      "ms": 23.965459,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/layered-procedure-attachment-is-a-slot-propagator",
+      "ms": 0.954208,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/layered-procedure-builds-and-extends-slot-object",
+      "ms": 1.8715,
+      "counts": {
+        "test": 1,
+        "pass": 9,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/layered-procedure-layer-before-procedure-cell-is-visible-on-apply",
+      "ms": 4.194541,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/nested-layered-procedure-dispatch-is-materialized-during-outer-apply",
+      "ms": 10.13075,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.layered-procedure-test/skips-non-base-layer-when-args-do-not-have-it",
+      "ms": 5.449375,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.named-network-test/named-network-cell-merge-contradicts-on-same-name-different-prop-id",
+      "ms": 0.629792,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.named-network-test/named-network-cell-merge-joins-incomparable-cell-values",
+      "ms": 0.936917,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.named-network-test/named-network-cell-merge-joins-incomparable-interfaces",
+      "ms": 0.59725,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.named-network-test/named-network-cell-merge-keeps-stronger-side",
+      "ms": 0.607,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.named-network-test/named-network-cell-merge-normalizes-into-evidence-set",
+      "ms": 0.286583,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.named-network-test/named-network-evidence-set-merge-maintains-antichain",
+      "ms": 0.530584,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.named-network-test/named-network-interface-subsumption",
+      "ms": 0.200667,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.named-network-test/named-network-join-preserves-path-sensitive-relationships",
+      "ms": 0.559125,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.named-network-test/named-network-propagators-compare-by-id",
+      "ms": 0.262833,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.named-network-test/named-network-value-syncs-through-bi-sync",
+      "ms": 2.281208,
+      "counts": {
+        "test": 1,
+        "pass": 10,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.named-network-test/named-network-value-syncs-through-p-id",
+      "ms": 1.074333,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.accessor-test/current-network-slot-contraction",
+      "ms": 22.394333,
+      "counts": {
+        "test": 1,
+        "pass": 18,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.accessor-test/distinct-slots-and-populated-owner-are-rejected",
+      "ms": 5.036834,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.accessor-test/slot-declaration-index-contraction",
+      "ms": 13.21575,
+      "counts": {
+        "test": 1,
+        "pass": 21,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.codec-test/all-fields-metadata-extra-fields-and-qualified-cycles",
+      "ms": 2.11775,
+      "counts": {
+        "test": 1,
+        "pass": 12,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.codec-test/arbitrary-dictionary-payloads-remain-opaque-on-round-trip",
+      "ms": 0.995625,
+      "counts": {
+        "test": 1,
+        "pass": 8,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.codec-test/empty-and-isolated-round-trip",
+      "ms": 1.671209,
+      "counts": {
+        "test": 1,
+        "pass": 12,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.codec-test/malformed-triples-cardinality-and-adjacency",
+      "ms": 1.329416,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.codec-test/opaque-values-and-no-execution",
+      "ms": 1.117292,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.codec-test/plain-record-maps-and-opaque-entries",
+      "ms": 1.367209,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.codec-test/recipe-ordered-ports-and-factory-not-run-on-round-trip",
+      "ms": 1.838791,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.rewrite-test/conflicting-ordinary-values-preserve-contradiction",
+      "ms": 5.996583,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.rewrite-test/edge-only-rewrite-exposes-stale-capture-recipe-fixes-it",
+      "ms": 2.178625,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.rewrite-test/empty-bi-sync-contraction-and-remapped-external-writes",
+      "ms": 7.747333,
+      "counts": {
+        "test": 1,
+        "pass": 14,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.rewrite-test/invalid-contractions-are-atomic",
+      "ms": 8.727458,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.rewrite-test/missing-recipes-invalid-rules-and-evidence-edit",
+      "ms": 4.439167,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.validation-test/composed-aliases-and-normalized-destinations",
+      "ms": 1.87975,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.validation-test/direct-import-rejects-invalid-aliases-and-stale-references",
+      "ms": 6.596375,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.validation-test/extra-field-evidence-and-opaque-dictionary-deletion-reject",
+      "ms": 1.272292,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.validation-test/foreign-protected-ids-and-ignored-attributes",
+      "ms": 0.971875,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.validation-test/invalid-factory-result-and-missing-source-reject",
+      "ms": 7.661375,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.validation-test/opaque-objects-round-trip-but-contraction-rejects-unauditable-references",
+      "ms": 2.948166,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.validation-test/ordered-ports-not-adjacency-determine-activation",
+      "ms": 1.658833,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.validation-test/outer-qualified-relationships-remap-and-nested-paths-reject",
+      "ms": 6.276375,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.validation-test/parameters-explicitly-remap-hidden-id-dependencies",
+      "ms": 8.962208,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-facts.validation-test/validation-finishes-before-any-factory-call",
+      "ms": 0.9125,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-patch-test/cell-and-unknown-patch-branches-are-explicit",
+      "ms": 0.533,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-patch-test/declaration-patch-records-only-new-topology",
+      "ms": 0.815084,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-patch-test/output-extension-preserves-activation-and-existing-topology",
+      "ms": 1.541583,
+      "counts": {
+        "test": 1,
+        "pass": 10,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-patch-test/output-extension-rejects-invalid-boundaries-atomically",
+      "ms": 0.632708,
+      "counts": {
+        "test": 1,
+        "pass": 6,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.network-patch-test/output-extension-relates-only-new-cells-to-emitter",
+      "ms": 0.593292,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/changing-slots-changes-default-epoch",
+      "ms": 3.206583,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/conflicting-slot-values-contradict",
+      "ms": 0.894708,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/different-reducer-ids-contradict",
+      "ms": 0.470209,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/empty-reducer-returns-reduced-value",
+      "ms": 1.416083,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/flat-gur-traversal-can-emit-reducer-slots",
+      "ms": 14.59225,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/install-helpers-emit-slots-and-project-result",
+      "ms": 2.329584,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/lexical-candidate-reducer-selects-child-without-contradiction",
+      "ms": 1.518709,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/reduced-result-primitive-projects-ordinary-result",
+      "ms": 1.311459,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/reducer-cell-namespace-does-not-call-merge-cell-entry",
+      "ms": 0.61875,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/reducer-cell-retains-explicit-merge-and-strongest-nets",
+      "ms": 0.36,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/repeated-slot-update-is-idempotent",
+      "ms": 0.0895,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/slot-updates-merge-into-one-reducer-cell",
+      "ms": 1.41875,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/strongest-reuses-equal-projections-within-one-transaction",
+      "ms": 0.809708,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.reducer-cell-test/strongest-uses-explicit-dependence-and-epoch-when-present",
+      "ms": 1.021166,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.relationship-observer-test/child-observer-decorates-only-the-selected-parent",
+      "ms": 4.016083,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.relationship-observer-test/compound-slot-children-are-visible-through-the-composed-observer",
+      "ms": 2.880542,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.relationship-observer-test/observer-reacts-to-its-input-and-reads-current-net",
+      "ms": 2.537542,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.relationship-observer-test/repeated-child-declaration-keeps-one-stable-observer",
+      "ms": 1.427875,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.relationship-observer-test/root-observer-refreshes-from-every-cell-in-the-selected-component",
+      "ms": 3.779083,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.relationship-observer-test/selectors-read-relationships-from-current-net",
+      "ms": 0.263042,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.relationship-observer-test/snapshot-includes-network-and-structural-edges",
+      "ms": 0.558292,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.relationship-observer-test/snapshot-uses-existing-dictionary-names-for-anonymous-nodes",
+      "ms": 1.010084,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.runner-test/ordinary-update-creates-no-spawn-relationships",
+      "ms": 2.345791,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.runner-test/relationship-store-indexes-both-directions-idempotently",
+      "ms": 0.225125,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.runner-test/runner-reaches-quiescence-and-records-compound-ancestry",
+      "ms": 1.844834,
+      "counts": {
+        "test": 1,
+        "pass": 8,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.structural-records-test/accessors-remain-stable",
+      "ms": 1.244417,
+      "counts": {
+        "test": 1,
+        "pass": 12,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.structural-records-test/ids-graph-and-network-structural-equivalence",
+      "ms": 0.973625,
+      "counts": {
+        "test": 1,
+        "pass": 8,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.structural-records-test/named-runtime-entries-preserve-execution-identity",
+      "ms": 0.368375,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.structural-records-test/predicates-accept-record-and-structural-map",
+      "ms": 0.878459,
+      "counts": {
+        "test": 1,
+        "pass": 8,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/compound-support-source-reuses-subenv-routing-address",
+      "ms": 0.798709,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/distributed-tms-conflicts-carry-claim-and-premise-provenance",
+      "ms": 1.360291,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/indexed-distributed-tms-canonicalizes-premises-and-reuses-projection",
+      "ms": 2.300417,
+      "counts": {
+        "test": 1,
+        "pass": 7,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/indexed-distributed-tms-matches-legacy-in-any-merge-order",
+      "ms": 0.77175,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/installer-helpers-project-current-active-value",
+      "ms": 5.792625,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/later-premise-state-changes-tms-strongest-without-deleting-content",
+      "ms": 4.31225,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/premise-source-cell-feeds-tms-and-later-epoch-retracts-projection",
+      "ms": 6.975791,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/raw-tms-projection-does-not-claim-to-retract-ordinary-output",
+      "ms": 0.668875,
+      "counts": {
+        "test": 1,
+        "pass": 1,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/recursive-linked-list-claims-feed-tms-reducer-without-materializing-list",
+      "ms": 17.196958,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/tms-facts-are-compound-objects-with-slotful-supports",
+      "ms": 1.08375,
+      "counts": {
+        "test": 1,
+        "pass": 10,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/tms-reducer-cell-projects-active-conflict",
+      "ms": 4.086041,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/tms-selects-between-behavior-valued-claims",
+      "ms": 12.388583,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.tms-test/tms-view-activates-supported-claims",
+      "ms": 0.666375,
+      "counts": {
+        "test": 1,
+        "pass": 4,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.visualizer-test/cell-history-retains-content-and-strongest-by-runtime-time",
+      "ms": 2.538333,
+      "counts": {
+        "test": 1,
+        "pass": 5,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.visualizer-test/cell-window-resolves-current-content-and-strongest",
+      "ms": 0.92,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.visualizer-test/juxtapose-preserves-order-and-rejects-cycles",
+      "ms": 1.088792,
+      "counts": {
+        "test": 1,
+        "pass": 2,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.visualizer-test/raw-trace-graphs-compose-with-nested-views-and-resolve-freshly",
+      "ms": 1.432417,
+      "counts": {
+        "test": 1,
+        "pass": 8,
+        "fail": 0,
+        "error": 0
+      }
+    },
+    {
+      "test": "propagators.infra.visualizer-test/structural-references-drive-a-native-relationship-hierarchy",
+      "ms": 2.140416,
+      "counts": {
+        "test": 1,
+        "pass": 3,
+        "fail": 0,
+        "error": 0
+      }
+    }
+  ]
+}

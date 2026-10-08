@@ -2,5 +2,9 @@
  :deps {danlentz/clj-uuid {:mvn/version "0.2.5"}}
  :aliases
  {:test {:extra-paths ["test"]
+         :extra-deps {meander/epsilon {:mvn/version "0.0.650"}}
          :main-opts ["-m" "run-tests"]}
+  :facts-test {:extra-paths ["test"]
+               :extra-deps {meander/epsilon {:mvn/version "0.0.650"}}
+               :main-opts ["-m" "budget-tests"]}
   :bench {:extra-paths ["dev/bench"]}}}
