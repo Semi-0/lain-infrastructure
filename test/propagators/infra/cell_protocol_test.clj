@@ -6,6 +6,7 @@
             [propagators.infra.cells.value :as value]
             [propagators.infra.core :as core]
             [propagators.infra.datastructures.compound-object :as obj]
+            [propagators.infra.datastructures.compound-object.core :as compound]
             [propagators.infra.datastructures.compound-information :as information]
             [propagators.infra.datastructures.behavior :as behavior]
             [propagators.infra.datastructures.dependency :as dependency]
@@ -24,10 +25,6 @@
   [n]
   (protocol/prefer-direct-standard-protocols n))
 
-(defn- install-intensity
-  [n]
-  (protocol/prefer-direct-standard-protocols n))
-
 (defn- install-dependency
   [n]
   (protocol/prefer-direct-standard-protocols n))
@@ -38,7 +35,7 @@
 
 (defn- intensity-net
   []
-  (install-intensity (protocol-net)))
+  (intensity/install (protocol-net)))
 
 (defn- dependency-net
   []
@@ -90,6 +87,36 @@
     (is (= [4] (vec (vals (event/active-values event-selected)))))
     (is (= 7 (behavior/base-value behavior-selected)))
     (is (= 9 (tms/distributed-base-value tms-selected)))))
+
+(deftest missing-host-slots-skip-compound-construction
+  (let [fail (fn [_] (throw (AssertionError. "materialized a missing slot")))
+        large (zipmap (range 20) (range 20))
+        tagged (dependency/dependency-value 42 #{:sensor})]
+    (with-redefs [compound/map-compound-object fail
+                  compound/vector-compound-object fail]
+      (doseq [x [{:a 1} large [1 2]]
+              k [:base :dependency/sources :intensity]]
+        (is (nil? (obj/slot-strongest x k)))
+        (is (nil? (obj/slot-content x k))))
+      (is (= 42 (obj/slot-value (into {} tagged) :base)))
+      (is (= #{:sensor} (dependency/sources tagged))))
+    (is (= 2 (obj/slot-value [1 2] :count)))
+    (is (= 1 (obj/slot-content [1 2] 0)))
+    (is (false? (obj/slot-value {:enabled false} :enabled)))
+    (is (dependency/dependency-value? {:base 42 :dependency/sources #{:sensor}}))))
+
+(deftest intensity-is-local-to-the-installed-network
+  (let [plain net/empty-net
+        enabled (intensity/install plain)
+        low (intensity-update 1 :low)
+        high (intensity-update 10 :high)]
+    (is (= enabled (intensity/install enabled)))
+    (is (protocol/handled? (protocol/try-cell-merge enabled low high)))
+    (is (protocol/handled? (protocol/try-cell-strongest enabled [low high])))
+    (with-redefs [intensity/intensity-value? (fn [_] (throw (AssertionError. "implicit intensity probe")))
+                  intensity/intensity-content? (fn [_] (throw (AssertionError. "implicit intensity probe")))]
+      (is (nil? (protocol/try-cell-merge plain low high)))
+      (is (nil? (protocol/try-cell-strongest plain [low high]))))))
 
 (deftest intensity-protocol-merges-and-selects-highest-intensity
   (testing "nothing plus one tagged update keeps a layered intensity value"
