@@ -5,7 +5,6 @@
             [propagators.infra.datastructures.dependency :as dependency]
             [propagators.infra.datastructures.event :as event]
             [propagators.infra.datastructures.intensity :as intensity]
-            [propagators.infra.datastructures.scope-source :as scope-source]
             [propagators.infra.datastructures.tms :as tms]
             [propagators.infra.network :as net]
             [propagators.infra.network-cache :as cache]))
@@ -169,27 +168,6 @@
     (cache/stat! :cell-protocol/direct-dependency-strongest)
     (handled (dependency/strongest-value content))))
 
-(defn- direct-scope-source-merge
-  [content update]
-  (when (and (or (empty-content? content)
-                 (value/nothing? content)
-                 (scope-source/scope-content? content))
-             (scope-source/scope-content? update))
-    (cache/stat! :cell-protocol/direct-scope-source-merge)
-    (handled
-     (scope-source/merge-content
-      (if (or (empty-content? content)
-              (value/nothing? content))
-        value/nothing
-        content)
-      update))))
-
-(defn- direct-scope-source-strongest
-  [content]
-  (when (scope-source/scope-content? content)
-    (cache/stat! :cell-protocol/direct-scope-source-strongest)
-    (handled (scope-source/strongest-value content))))
-
 (defn- direct-intensity-merge
   [content update]
   (when (and (or (empty-content? content)
@@ -218,7 +196,6 @@
       (direct-behavior-merge content update)
       (direct-tms-merge content update)
       (direct-dependency-merge content update)
-      (direct-scope-source-merge content update)
       (direct-intensity-merge content update)))
 
 (defn- direct-standard-strongest
@@ -228,7 +205,6 @@
       (direct-behavior-strongest content)
       (direct-tms-strongest content)
       (direct-dependency-strongest content)
-      (direct-scope-source-strongest content)
       (direct-intensity-strongest content)))
 
 (defn try-cell-merge

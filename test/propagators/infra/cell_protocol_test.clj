@@ -11,7 +11,6 @@
             [propagators.infra.datastructures.dependency :as dependency]
             [propagators.infra.datastructures.event :as event]
             [propagators.infra.datastructures.intensity :as intensity]
-            [propagators.infra.datastructures.scope-source :as scope-source]
             [propagators.infra.datastructures.tms :as tms]
             [propagators.infra.helpers.task-queue :as tq]
             [propagators.infra.ids :refer [new-node-id]]
@@ -29,10 +28,6 @@
   [n]
   (protocol/prefer-direct-standard-protocols n))
 
-(defn- install-scope-source
-  [n]
-  (protocol/prefer-direct-standard-protocols n))
-
 (defn- install-dependency
   [n]
   (protocol/prefer-direct-standard-protocols n))
@@ -44,10 +39,6 @@
 (defn- intensity-net
   []
   (install-intensity (protocol-net)))
-
-(defn- scope-source-net
-  []
-  (install-scope-source (protocol-net)))
 
 (defn- dependency-net
   []
@@ -72,10 +63,6 @@
 (defn- selected-intensity
   [v]
   (obj/slot-value v :intensity))
-
-(defn- selected-source-base
-  [v]
-  (scope-source/base-value v))
 
 (deftest protocol-falls-back-to-built-in-merge-and-strongest
   (testing "without protocol generics, built-in behavior is unchanged"
@@ -141,107 +128,17 @@
       (is (intensity/intensity-content? second-content))
       (is (= value/contradiction (merge/strongest-value second-content n))))))
 
-(deftest scope-source-protocol-merges-and-selects-nearest-source
-  (testing "nearest source in the active scope chain wins"
-    (let [n (scope-source-net)
-          root :root
-          child :child
-          grandchild :grandchild
-          chain [root child grandchild]
-          root-value (scope-source/scope-value root grandchild chain :root-value)
-          child-value (scope-source/scope-value child grandchild chain :child-value)
-          content (-> value/nothing
-                      (#(merge/cell-merge % root-value n))
-                      (#(merge/cell-merge % child-value n)))]
-      (is (= :child-value
-             (selected-source-base (merge/strongest-value content n))))))
-
-  (testing "same semantic candidate is idempotent even with compound-object slots"
-    (let [n (scope-source-net)
-          candidate (scope-source/scope-value :root :root [:root] :same)
-          content (merge/cell-merge value/nothing candidate n)]
-      (is (= content (merge/cell-merge content candidate n)))))
-
-  (testing "equal nearest conflicting candidates contradict"
-    (let [n (scope-source-net)
-          left (scope-source/scope-value :child :child [:root :child] :left)
-          right (scope-source/scope-value :child :child [:root :child] :right)
-          content (-> value/nothing
-                      (#(merge/cell-merge % left n))
-                      (#(merge/cell-merge % right n)))]
-      (is (= value/contradiction (merge/strongest-value content n)))))
-
-  (testing "non-ancestor sources are retained but not strongest"
-    (let [n (scope-source-net)
-          unrelated (scope-source/scope-value :other :child [:root :child] :other)
-          content (merge/cell-merge value/nothing unrelated n)]
-      (is (= value/nothing (merge/strongest-value content n)))))
-
-  (testing "old constructor arities derive closure and chain from structured source"
-    (let [candidate (scope-source/scope-value :root :ignored [:root :child] :same)]
-      (is (= :root (scope-source/source-scope candidate)))
-      (is (= [:root :child] (scope-source/context-chain candidate)))
-      (is (= :child (scope-source/closure-scope candidate)))))
-
-  (testing "primitive propagator builds a scope-source candidate"
-    (let [n (scope-source-net)
-          source-id (new-node-id)
-          chain-id (new-node-id)
-          value-id (new-node-id)
-          out-id (new-node-id)
-          n0 (-> n
-                 (#(reduce nb/install-cell
-                           %
-                           [source-id chain-id value-id out-id]))
-                 (nb/seed-cell source-id :child)
-                 (nb/seed-cell chain-id [:root :child])
-                 (nb/seed-cell value-id :payload))
-          [prop-id n1] ((scope-source/p:scope-value source-id
-                                                      chain-id
-                                                      value-id
-                                                      out-id)
-                        n0)
-          n2 (nb/run-propagators n1 [prop-id])
-          selected (net/network-cell-strongest n2 out-id)]
-      (is (scope-source/scope-value? selected))
-      (is (= :child (scope-source/source-scope selected)))
-      (is (= [:root :child] (scope-source/context-chain selected)))
-      (is (= :payload (scope-source/base-value selected)))))
-
-  (testing "scope-source stores dependencies without legacy closure layers"
-    (let [candidate (scope-source/scope-value :root nil [:root] :same #{:dep})]
-      (is (= #{:dep} (obj/slot-value candidate :scope/dependencies)))
-      (is (nil? (obj/slot-value candidate :scope/closure)))
-      (is (nil? (obj/slot-value candidate :scope/chain)))
-      (is (= #{:dep} (scope-source/dependencies candidate)))))
-
-  (testing "equivalent candidates union provenance"
-    (let [n (scope-source-net)
-          left (scope-source/scope-value :child nil [:root :child] :same #{:left})
-          right (scope-source/scope-value :child nil [:root :child] :same #{:right})
-          content (-> value/nothing
-                      (#(merge/cell-merge % left n))
-                      (#(merge/cell-merge % right n)))
-          selected (merge/strongest-value content n)]
-      (is (= :same (scope-source/base-value selected)))
-      (is (= #{:left :right} (scope-source/dependencies selected)))))
-
-  (testing "candidate collection updates are accepted"
-    (let [n (scope-source-net)
-          root (scope-source/scope-value :root nil [:root :child] :root #{:root})
-          child (scope-source/scope-value :child nil [:root :child] :child #{:child})
-          content (merge/cell-merge value/nothing [root child] n)
-          selected (merge/strongest-value content n)]
-      (is (= :child (scope-source/base-value selected)))
-      (is (= #{:child} (scope-source/dependencies selected)))))
-
-  (testing "retarget and map-base preserve provenance"
-    (let [candidate (scope-source/scope-value :root nil [:root] 2 #{:origin})
-          retargeted (scope-source/retarget candidate nil [:root :child])
-          mapped (scope-source/map-base retargeted inc)]
-      (is (= [:root :child] (scope-source/context-chain mapped)))
-      (is (= 3 (scope-source/base-value mapped)))
-      (is (= #{:origin} (scope-source/dependencies mapped))))))
+(deftest lexical-looking-data-is-ordinary-content
+  (doseq [datum [{:base 3 :scope/source :child :scope/chain [:root :child]}
+                 [:root :child]
+                 (-> (obj/empty-compound-object)
+                     (nb/add-named-cell :base 3)
+                     (nb/add-named-cell :scope/source :child)
+                     (nb/add-named-cell :scope/chain [:root :child]))]]
+    (let [content (merge/cell-merge value/nothing datum net/empty-net)]
+      (is (not (value/contradiction? content)))
+      (is (= datum (merge/strongest-value content net/empty-net)))
+      (is (= content (merge/cell-merge content datum net/empty-net))))))
 
 (deftest dependency-protocol-merges-by-base-and-unions-sources
   (testing "dependency values expose base and source layers"
@@ -339,12 +236,12 @@
              (value/contradiction-provenance
               (net/network-cell-strongest n4 source-id))))))
 
-  (testing "dependency-only scope refinement wakes downstream"
+  (testing "dependency refinement wakes downstream"
     (let [source-id (new-node-id)
           out-id (new-node-id)
-          left (scope-source/scope-value :root nil [:root] :same #{:left})
-          right (scope-source/scope-value :root nil [:root] :same #{:right})
-          n0 (-> (scope-source-net)
+          left (dependency/dependency-value :same #{:left})
+          right (dependency/dependency-value :same #{:right})
+          n0 (-> (dependency-net)
                  (nb/install-cell source-id)
                  (nb/install-cell out-id))
           [sync-prop n1] ((stdlib-prop/id source-id out-id) n0)
@@ -353,7 +250,7 @@
           [tasks2 n4] (core/eval-cell source-id (message source-id right) n3)]
       (is (queued? tasks2 sync-prop))
       (is (= #{:left :right}
-             (scope-source/dependencies
+             (dependency/sources
               (net/network-cell-strongest n4 source-id))))))
 
   (testing "higher intensity update wakes downstream"
