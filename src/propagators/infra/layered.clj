@@ -6,7 +6,6 @@
             [propagators.infra.cells.value :as value]
             [propagators.infra.datastructures.compound-object :as obj]
             [propagators.infra.datastructures.named-network :as named]
-            [propagators.infra.datastructures.scope-source :as scope-source]
             [propagators.infra.dispatch :as dispatch]
             [propagators.infra.ids :as ids]
             [propagators.infra.message :refer [message]]
@@ -223,9 +222,6 @@
 (defn- layered-base-value
   [v]
   (cond
-    (scope-source/scope-value? v)
-    (layered-base-value (scope-source/base-value v))
-
     (named/named-network? v)
     (obj/slot-value v :base)
 
@@ -238,10 +234,6 @@
 (defn- value-provenance
   [v]
   (cond
-    (scope-source/scope-value? v)
-    (set/union (scope-source/dependencies v)
-               (value-provenance (scope-source/base-value v)))
-
     (value/contradiction? v)
     (value/contradiction-provenance v)
 
@@ -253,18 +245,11 @@
 
     :else #{}))
 
-(defn- normalize-layered-value
-  [v]
-  (let [scoped? (scope-source/scope-value? v)
-        base (if scoped? (scope-source/base-value v) v)
-        layered-value (cond
-                        (named/named-network? base) base
-                        (value/nothing? base) (net/net-with-dict net/empty-net
-                                                               {:slot-index {}})
-                        :else (layer-object-net {:base base}))]
-    (if scoped?
-      (add-provenance layered-value (scope-source/dependencies v))
-      layered-value)))
+(defn- normalize-layered-value [v]
+  (cond
+    (named/named-network? v) v
+    (value/nothing? v) (obj/empty-compound-object)
+    :else (layer-object-net {:base v})))
 
 (defn- usable-layer-value?
   [v]
@@ -466,18 +451,14 @@
              (runner/run-network slot-prop-ids n2))]
         (strongest-or-nothing materialized-net object-id)))))
 
-(defn- materialize-procedure
-  [outer-net proc-id]
-  (let [raw-value (strongest-or-nothing outer-net proc-id)
-        scoped? (scope-source/scope-value? raw-value)
-        proc-value (if scoped?
-                     (scope-source/base-value raw-value)
-                     (materialize-layered-cell-value outer-net proc-id))]
-    {:value proc-value
-     :layer-values (layer-values-from-object proc-value)
-     :operator-provenance (if scoped?
-                            (scope-source/dependencies raw-value)
-                            #{})}))
+(defn- materialize-procedure [outer-net proc-id]
+  (let [procedure (materialize-layered-cell-value outer-net proc-id)
+        layers (layer-values-from-object procedure)
+        ;; A set is evidence about the operator. A procedure computes the layer.
+        evidence (:provenance layers)]
+    {:value procedure
+     :layer-values (if (set? evidence) (dissoc layers :provenance) layers)
+     :operator-provenance (if (set? evidence) evidence #{})}))
 
 (defn- add-result-provenance
   [n result-id provenance]
@@ -549,18 +530,9 @@
                layer-values :layer-values
                operator-provenance :operator-provenance}
               (materialize-procedure outer-net proc-id)
-              lexical-provenance
-              (apply set/union
-                     operator-provenance
-                     (map (fn [id]
-                            (let [v (strongest-or-nothing outer-net id)]
-                              (if (scope-source/scope-value? v)
-                                (scope-source/dependencies v)
-                                #{})))
-                          arg-ids))
               contradiction-provenance
               (apply set/union
-                     lexical-provenance
+                     operator-provenance
                      (map value-provenance
                           (into [proc-value] arg-values)))
               layers (sort-by pr-str (keys layer-values))]
@@ -582,7 +554,7 @@
                                              proc-value)
                   after (-> (application/run-reduced-application app)
                             (add-result-provenance reduced-out-id
-                                                   lexical-provenance))]
+                                                   operator-provenance))]
               (application/diff-reduced-output outer-net after reduced-out-id out-id)))))))))
 
 (defn p:apply-layered
