@@ -195,8 +195,7 @@
       (direct-event-merge content update)
       (direct-behavior-merge content update)
       (direct-tms-merge content update)
-      (direct-dependency-merge content update)
-      (direct-intensity-merge content update)))
+      (direct-dependency-merge content update)))
 
 (defn- direct-standard-strongest
   [content]
@@ -204,18 +203,21 @@
       (direct-event-strongest content)
       (direct-behavior-strongest content)
       (direct-tms-strongest content)
-      (direct-dependency-strongest content)
-      (direct-intensity-strongest content)))
+      (direct-dependency-strongest content)))
 
 (defn try-cell-merge
   "Try the built-in partial-information merge handlers."
-  [_network content update]
-  (direct-standard-merge content update))
+  [network content update]
+  (or (direct-standard-merge content update)
+      (when (intensity/installed? network)
+        (direct-intensity-merge content update))))
 
 (defn try-cell-strongest
   "Try the built-in partial-information strongest handlers."
-  [_network content]
-  (direct-standard-strongest content))
+  [network content]
+  (or (direct-standard-strongest content)
+      (when (intensity/installed? network)
+        (direct-intensity-strongest content))))
 
 (defn prefer-direct-standard-protocols
   "Mark a network as using the built-in direct cell protocol handlers."
