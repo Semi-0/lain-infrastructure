@@ -427,3 +427,17 @@
     (is (value/contradiction? (net/network-cell-strongest settled id)))
     (is (value/contradiction? (:parent-value (run-network-slot 'x {'x value/contradiction} ::none))))
     (is (value/nothing? (:parent-value (run-network-slot 'x {} ::none))))))
+
+(deftest a-reader-installed-before-the-structure-follows-later-field-updates
+  (let [[field source alias reader] (repeatedly 4 new-node-id)
+        [read-id n] ((obj/p:slot 'item reader alias) (nb/install-cells [field source alias reader]))
+        [write-id n] ((obj/p:slot 'item field source) n)
+        initial (nb/run-propagators n [read-id write-id])
+        [tasks attached] (core/eval-cell alias (msg/message alias (net/network-cell-content initial source))
+                                         initial)
+        open (nb/run-propagators attached tasks)
+        [tasks changed] (core/eval-cell field (msg/message field 42) open)
+        updated (nb/run-propagators changed tasks)]
+    (is (value/nothing? (net/network-cell-strongest open reader)))
+    (is (= 42 (net/network-cell-strongest updated reader)))
+    (is (= (prop-count open) (prop-count (nb/run-propagators updated [read-id write-id]))))))

@@ -10,6 +10,7 @@
             [propagators.infra.ids :as ids]
             [propagators.infra.message :refer [message]]
             [propagators.infra.network :as net]
+            [propagators.infra.network-patch :as patch]
             [propagators.infra.network-builder :as nb]
             [propagators.infra.propagator :as prop]
             [propagators.infra.scoped-address :as scoped]))
@@ -234,6 +235,25 @@
                                     :message-count (count msgs)})
             msgs))))))
 
+(declare network-slot-activation)
+
+(defn- peer-watchers [n collection key parent peers]
+  ;; A forwarded struct can arrive after a reader has already been attached.
+  ;; Its field cell listens to the original struct. Also wake this alias on
+  ;; subsequent field updates, without duplicating an existing local wire.
+  (let [g (net/net-graph n)
+        entries (net/net-env n)
+        name [:compound-object/network-slot key]]
+    (for [peer peers
+          :when (and (not= parent peer) (network-cell-present? n peer)
+                     (not-any? #(and (contains? (:inputs (g %)) collection)
+                                     (= name (prop/prop-name (entries %))))
+                               (:outputs (g peer))))]
+      (patch/declare-propagator
+       (compound-merge/peer-slot-id key peer collection)
+       name [peer collection] [peer collection]
+       (network-slot-activation key peer collection)))))
+
 (defn network-slot-activation
   [slot-key parent-id collection-id]
   (fn [_inputs _outputs parent-net]
@@ -242,11 +262,12 @@
                              compound-merge/as-accessor-network)]
       (if (value/contradiction? collection-net)
         [(message collection-id value/contradiction)]
-        (network-slot-messages collection-id
-                               slot-key
-                               parent-id
-                               parent-net
-                               collection-net)))))
+        (let [messages (network-slot-messages collection-id slot-key parent-id
+                                              parent-net collection-net)
+              peers (compound-merge/accessor-parent-ids collection-net slot-key)]
+          (if (< 1 (count peers))
+            (into messages (peer-watchers parent-net collection-id slot-key parent-id peers))
+            messages))))))
 
 (defn p:network-slot
   [slot-key parent-id collection-id]
