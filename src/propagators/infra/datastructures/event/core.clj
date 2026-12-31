@@ -113,14 +113,18 @@
 
 (declare time-rank)
 
+(defn later?
+  "Compare two event timestamps using the same order as the cell merge."
+  [a b]
+  (pos? (compare (time-rank a) (time-rank b))))
+
 (defn- source-identity-key
   [fact]
   [(input-id fact) (source fact)])
 
 (defn- newer-fact
   [a b]
-  (if (pos? (compare (time-rank (timestamp b))
-                     (time-rank (timestamp a))))
+  (if (later? (timestamp b) (timestamp a))
     b
     a))
 
@@ -302,8 +306,7 @@
 
 (defn- newer-evidence-entry
   [a b]
-  (if (pos? (compare (time-rank (:timestamp b))
-                     (time-rank (:timestamp a))))
+  (if (later? (:timestamp b) (:timestamp a))
     b
     a))
 

@@ -172,3 +172,11 @@
     (let [events (content (event/active-event :a :widget 3 10))
           lifted (event/lift :plus-one + [events 1] [nil 1])]
       (is (= [11] (vec (vals (event/active-values lifted))))))))
+
+(deftest derived-stamps-have-the-same-order-at-the-terminal-and-in-a-cell
+  (let [stamp (fn [t] {:guard #{{:input-id :x :source :x :timestamp t}}
+                       :selected #{}})]
+    (is (event/later? (stamp 10) (stamp 9)))
+    (is (not (event/later? (stamp 9) (stamp 9))))
+    (is (not (event/later? (stamp 9) (stamp 10))))
+    (is (event/later? 10 9))))

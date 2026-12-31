@@ -38,6 +38,7 @@
 (def input-id core/input-id)
 (def source core/source)
 (def timestamp core/timestamp)
+(def later? core/later?)
 (def event-value core/event-value)
 (def source-state core/source-state)
 (def explicit-evidence core/explicit-evidence)
