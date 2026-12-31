@@ -413,3 +413,17 @@
                                  :cell-count :prop-count
                                  :collection-changed-on-update?
                                  :first-value :last-value])}))
+
+(deftest late-slot-readers-observe-contradictions
+  (let [[owner a b reader] (repeatedly 4 new-node-id)
+        start (-> (nb/install-cells [owner a b])
+                  (nb/seed-cell a 1) (nb/seed-cell b 2))
+        [pa n] ((obj/p:slot 'x a owner) start)
+        [pb n] ((obj/p:slot 'x b owner) n)
+        conflicted (nb/run-propagators n [pa pb])
+        [id props attached] (obj/install-slot-access conflicted 'x owner reader)
+        settled (nb/run-propagators attached props)]
+    (is (value/contradiction? (net/network-cell-strongest conflicted a)))
+    (is (value/contradiction? (net/network-cell-strongest settled id)))
+    (is (value/contradiction? (:parent-value (run-network-slot 'x {'x value/contradiction} ::none))))
+    (is (value/nothing? (:parent-value (run-network-slot 'x {} ::none))))))

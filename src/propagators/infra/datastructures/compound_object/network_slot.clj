@@ -121,7 +121,7 @@
   [collection-net slot-key parent-id parent-net]
   (let [v (compound-merge/source-slot-value collection-net slot-key)]
     (if (or (not (compound-merge/source-slot-present? collection-net slot-key))
-            (value/unusable? v)
+            (value/nothing? v)
             (not (messageable-parent? parent-net parent-id))
             (equivalent-to-parent? parent-net parent-id v))
       []
@@ -140,7 +140,7 @@
      (for [from-id parent-ids
            :let [entry (net/network-env-lookup parent-net from-id)
                  v (message-value (cell/cell-content entry))]
-           :when (not (value/unusable? v))
+           :when (not (value/nothing? v))
            to-id parent-ids
            :when (and (not= from-id to-id)
                       (messageable-parent? parent-net to-id)
@@ -155,7 +155,7 @@
                  (when (and (messageable-parent? parent-net parent-id)
                             (contains? (net/net-env executed-net) avatar-id))
                    (let [v (net/network-cell-strongest executed-net avatar-id)]
-                     (when-not (or (value/unusable? v)
+                     (when-not (or (value/nothing? v)
                                    (equivalent-to-parent? parent-net parent-id v))
                        (message parent-id (message-value v))))))))
        vec))
