@@ -81,7 +81,7 @@
               (not (net/net? x))))))
 
 (defn- read-slot [x k read-cell]
-  (when-not (absent-field? x k)
+  (when (and (or (map? x) (vector? x)) (not (absent-field? x k)))
     (let [n (compound-object x)]
       (when-not (value/contradiction? n)
         (when-let [id (net/network-dict-entry n k)]

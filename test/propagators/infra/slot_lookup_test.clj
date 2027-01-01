@@ -8,7 +8,7 @@
 
 (deftest absent-fields-do-not-build-networks
   (with-redefs [obj/compound-object (fn [_] (throw (AssertionError. "unexpected conversion")))]
-    (doseq [x [[:a :b] {:field false} (zipmap (range 20) (range 20))]
+    (doseq [x [nil false 42 :scalar "text" [:a :b] {:field false} (zipmap (range 20) (range 20))]
             k [:missing kind]]
       (is (nil? (obj/slot-strongest x k)))
       (is (nil? (obj/slot-content x k))))))
