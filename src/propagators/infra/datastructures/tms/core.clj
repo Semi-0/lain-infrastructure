@@ -660,6 +660,12 @@
     (value/nothing? x) []
     :else [[nil x []]]))
 
+(defn- already-projected? [link id]
+  ;; An in/out argument can feed a projected claim back to the same port.
+  ;; It adds no evidence. Keep independent claims and all premise updates.
+  (and (vector? id) (= ::projection (second id))
+       (or (= link (first id)) (recur link (peek id)))))
+
 (defn distributed-projection-update
   "Condition each projected alternative on its owner. Preserve an independent
   assignment to the receiving cell and never turn a retractable conflict into
@@ -671,8 +677,9 @@
                    [(claim [link (set (map support-data supports))] distributed-proposition
                            value/contradiction supports)])
                  (for [[gate _ premises] (alternatives owner)
-                       [id v supports] (alternatives field)]
-                   (claim [link gate id] distributed-proposition v
+                       [id v supports] (alternatives field)
+                       :when (not (already-projected? link id))]
+                   (claim [link ::projection gate id] distributed-proposition v
                           (into (set premises) supports))))
         claims (if (or (value/unusable? previous) (distributed-value? previous)
                        (accessor/accessor-network? previous))

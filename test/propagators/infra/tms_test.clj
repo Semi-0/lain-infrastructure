@@ -449,3 +449,19 @@
            (tms/merge-distributed-content
             (storage (update partial))
             (tms/distributed-input-update :pair complete :different 1 :program)))))))
+
+(deftest projected-in-out-ports-stop-at-a-fixed-point-without-hiding-fresh-evidence
+  (let [owner (tms/distributed-input-update :factory :identity :chosen 1 :policy)
+        project (fn [id v] (tms/distributed-projection-update id owner v value/nothing))
+        first-pass (project :outer 2)
+        returned (project :inner first-pass)
+        merge-inputs tms/merge-distributed-content
+        extra (tms/distributed-input-update :input 3 :meter 1 :sensor)
+        competing (project :outer (merge-inputs returned extra))
+        both (merge-inputs first-pass competing)
+        retract (tms/distributed-premise-update :meter 2 false)
+        restored (merge-inputs both (project :outer (merge-inputs returned retract)))]
+    (is (= first-pass (merge-inputs first-pass (project :outer first-pass))))
+    (is (= first-pass (merge-inputs first-pass (project :outer returned))))
+    (is (value/contradiction? (tms/strongest-distributed-value both)))
+    (is (= 2 (tms/distributed-base-value (tms/strongest-distributed-value restored))))))
