@@ -5,6 +5,7 @@
             [propagators.infra.datastructures.compound-object.merge :as compound-merge]
             [propagators.infra.datastructures.compound-object.patch :as compound-patch]
             [propagators.infra.datastructures.evidence-set :as evidence]
+            [propagators.infra.datastructures.tms.core :as tms]
             [propagators.infra.effectful-execution :as effect]
             [propagators.infra.effectful-sync :as sync]
             [propagators.infra.ids :as ids]
@@ -52,27 +53,57 @@
   (and (contains? (net/net-env n) id)
        (contains? (net/net-graph n) id)))
 
-(defn existing-slot-cell-id
-  "Return an already-declared outer cell for `slot-key`, when unambiguous.
+(defn- unique-parent [network parents preferred-id]
+  (let [local (filter #(network-cell-present? network %) parents)]
+    (cond
+      (some #{preferred-id} local) preferred-id
+      (= 1 (count local)) (first local))))
 
-  `preferred-id` wins when it is already a declared parent. Otherwise this
-  returns the sole locally addressable parent. Internal nested-network cell ids
-  are deliberately not exposed as outer-network cells."
+(defn slot-parent-id
+  "Inspect a slot's physical topology. A supported field must be read through
+  a projection, never by aliasing this cell."
+  [network slot-key collection]
+  (let [accessor (compound-merge/as-accessor-network collection)]
+    (when-not (value/contradiction? accessor)
+      (unique-parent network (compound-merge/accessor-parent-ids accessor slot-key) nil))))
+
+(defn- projection-links [x]
+  (set (for [[kind id] (keys (tms/distributed-slots x))
+             :when (= kind :tms/claim)]
+         (when (vector? id) (first id)))))
+
+(defn- projected-by? [link x]
+  (contains? (projection-links x) link))
+
+(defn accessor-declarations-for [network collection-id]
+  (let [entry (get (net/net-env network) collection-id)]
+    (if (and (cell/cell? entry) (tms/distributed-value? (cell/cell-content entry)))
+      (reduce (fn [fields id]
+                (let [name (prop/prop-name (net/network-env-lookup network id))]
+                  (if (and (vector? name) (= ::supported-slot (first name))
+                           (projected-by? id (net/network-cell-content network (nth name 2))))
+                    (assoc-in fields [(second name) (nth name 2)] {:strategy :network-slot})
+                    fields)))
+              {} (:outputs (get (net/net-graph network) collection-id)))
+      (compound-merge/accessor-declarations-for network collection-id))))
+
+(defn existing-slot-cell-id
+  "Return an already-declared outer cell for a slot, when unambiguous.
+  A distributed collection can only reuse a projected cell, never a raw field."
   ([network slot-key collection-id]
    (existing-slot-cell-id network slot-key collection-id nil))
   ([network slot-key collection-id preferred-id]
-   (let [collection (-> network
-                        (net/network-cell-strongest collection-id)
-                        compound-merge/as-accessor-network)
-         parent-ids (when-not (value/contradiction? collection)
-                      (->> (compound-merge/accessor-parent-ids collection slot-key)
-                           (filter #(network-cell-present? network %))
-                           distinct
-                           vec))]
-     (cond
-       (some #{preferred-id} parent-ids) preferred-id
-       (= 1 (count parent-ids)) (first parent-ids)
-       :else nil))))
+   (let [v (net/network-cell-strongest network collection-id)]
+     (if (tms/distributed-value? v)
+       (let [readers (keys (get (accessor-declarations-for network collection-id) slot-key))]
+         ;; A reader with independent evidence could outlive this collection.
+         (unique-parent network
+                        (filter #(= 1 (count (projection-links (net/network-cell-content network %))))
+                                readers)
+                        preferred-id))
+       (let [accessor (compound-merge/as-accessor-network v)]
+         (when-not (value/contradiction? accessor)
+           (unique-parent network (compound-merge/accessor-parent-ids accessor slot-key) preferred-id)))))))
 
 (defn- dispatch-address-present?
   [n id]
@@ -254,20 +285,74 @@
        name [peer collection] [peer collection]
        (network-slot-activation key peer collection)))))
 
+(defn- projected-slot-message [n link owner source target enabled?]
+  ;; Send withdrawals to previous recipients without feeding the projection
+  ;; back into its own source or adding premise states to unrelated cells.
+  (let [source (message-value source)
+        previous (net/network-cell-content n target)]
+    (cond
+      (or (not enabled?) (value/nothing? source))
+      (when (projected-by? link previous)
+        (message target (tms/distributed-state-update [owner source])))
+
+      (not (projected-by? link source))
+      (message target (tms/distributed-projection-update link owner source previous)))))
+
+(defn- supported-slot-link [collection-id key parent peer]
+  (let [link (compound-merge/peer-slot-id [::supported-slot key parent] peer collection-id)]
+    (patch/declare-propagator
+     link [::supported-slot key parent] [collection-id peer parent] [peer parent]
+     (fn [_ _ n]
+       (let [owner (net/network-cell-content n collection-id)
+             base (tms/distributed-base-value (net/network-cell-strongest n collection-id))
+             active? (and (net/net? base)
+                          (contains? (compound-merge/accessor-parent-ids base key) peer))
+             field (net/network-cell-content n peer)
+             reader (net/network-cell-content n parent)]
+         ;; A requested slot can already have an empty topology from another
+         ;; reader. Do not feed that request back as evidence for the field.
+         (let [[source target] (if (or (projected-by? link field)
+                                       (and (value/nothing? field)
+                                            (not (compound-merge/accessor-network? reader))))
+                                 [reader peer]
+                                 [field parent])]
+           (when-let [m (projected-slot-message n link owner source target active?)] [m])))))))
+
+(defn- supported-slot-messages [n collection-id key parent collection]
+  (let [owner (net/network-cell-content n collection-id)
+        base (tms/distributed-base-value collection)
+        accessor (compound-merge/as-accessor-network base)
+        link [::supported-slot collection-id key]]
+    (cond
+      (value/contradiction? accessor)
+      [(projected-slot-message n link owner value/contradiction parent true)]
+      (or (value/nothing? base) (compound-merge/source-slot-present? accessor key))
+      (when-let [m (projected-slot-message n link owner
+                                           (compound-merge/source-slot-value accessor key)
+                                           parent (not (value/nothing? base)))]
+        [m])
+      :else
+      (cond-> (for [peer (compound-merge/accessor-parent-ids accessor key)
+                    :when (and (not= parent peer) (network-cell-present? n peer))]
+                (supported-slot-link collection-id key parent peer))
+        (projected-by? link (net/network-cell-content n parent))
+        (conj (message parent (tms/distributed-state-update [owner])))))))
+
 (defn network-slot-activation
   [slot-key parent-id collection-id]
   (fn [_inputs _outputs parent-net]
-    (let [collection-net (-> parent-net
-                             (net/network-cell-strongest collection-id)
-                             compound-merge/as-accessor-network)]
-      (if (value/contradiction? collection-net)
-        [(message collection-id value/contradiction)]
-        (let [messages (network-slot-messages collection-id slot-key parent-id
-                                              parent-net collection-net)
-              peers (compound-merge/accessor-parent-ids collection-net slot-key)]
-          (if (< 1 (count peers))
-            (into messages (peer-watchers parent-net collection-id slot-key parent-id peers))
-            messages))))))
+    (let [current (net/network-cell-strongest parent-net collection-id)]
+      (if (tms/distributed-value? (net/network-cell-content parent-net collection-id))
+        (supported-slot-messages parent-net collection-id slot-key parent-id current)
+        (let [collection-net (compound-merge/as-accessor-network current)]
+          (if (value/contradiction? collection-net)
+            [(message collection-id value/contradiction)]
+            (let [messages (network-slot-messages collection-id slot-key parent-id
+                                                  parent-net collection-net)
+                  peers (compound-merge/accessor-parent-ids collection-net slot-key)]
+              (if (< 1 (count peers))
+                (into messages (peer-watchers parent-net collection-id slot-key parent-id peers))
+                messages))))))))
 
 (defn p:network-slot
   [slot-key parent-id collection-id]

@@ -428,3 +428,24 @@
 (deftest raw-tms-projection-does-not-claim-to-retract-ordinary-output
   (is (re-find #"not retracted"
                (slurp "src/propagators/infra/datastructures/tms.clj"))))
+
+(deftest supported-structures-retain-monotone-topology-refinements
+  (let [partial (obj/accessor-declaration :car (node-id :head))
+        complete (obj/register-accessor-parent partial :cdr (node-id :tail))
+        other (obj/accessor-declaration :car (node-id :other-head))
+        update #(tms/distributed-input-update :pair % :selected 1 :program)
+        merge-inputs (fn [storage a b]
+                       (tms/merge-distributed-content (storage (update a)) (update b)))]
+    (doseq [storage [identity indexed]]
+      (doseq [[a b] [[partial complete] [complete partial]]]
+        (let [merged (merge-inputs storage a b)
+              withdrawn (tms/merge-distributed-content
+                         merged (tms/distributed-premise-update :selected 2 false))]
+          (is (= complete (tms/distributed-base-value (tms/strongest-distributed-value merged))))
+          (is (value/nothing? (tms/strongest-distributed-value withdrawn)))))
+      (is (value/contradiction? (merge-inputs storage partial other)))
+      (is (value/contradiction? (merge-inputs storage 5 6)))
+      (is (value/contradiction?
+           (tms/merge-distributed-content
+            (storage (update partial))
+            (tms/distributed-input-update :pair complete :different 1 :program)))))))

@@ -36,7 +36,7 @@
 (def accessor-source-slots compound-merge/source-slots)
 (def accessor-source-slot-present? compound-merge/source-slot-present?)
 (def accessor-source-slot-value compound-merge/source-slot-value)
-(def accessor-declarations-for compound-merge/accessor-declarations-for)
+(def accessor-declarations-for network-slot/accessor-declarations-for)
 (def attach-network-slot-sync compound-merge/attach-network-slot-sync)
 (def register-accessor-parent compound-merge/register-accessor-parent)
 (def existing-slot-cell-id network-slot/existing-slot-cell-id)
