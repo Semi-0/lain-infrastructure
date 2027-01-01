@@ -619,3 +619,24 @@
     (is (value/nothing? (projection settled reader)))
     (is (= 7 (projection supplied reader)))
     (is (= #{:b} (supports supplied reader)))))
+
+(deftest no-shape-after-withdrawing-an-unanswered-reader
+  (let [[owner field actual reader result] (repeatedly 5 new-node-id)
+        active (-> (nb/install-cells [owner field actual reader result])
+                   (tell actual 5)
+                   (tell owner (tms/distributed-input-update :obj (obj/accessor-declaration 'details field)
+                                                             :enabled 1 :obj))
+                   (read-slot 'details reader owner)
+                   (read-slot 'duration result reader))
+        inactive (tell active owner (tms/distributed-premise-update :enabled 2 false))
+        ;; Fork the withdrawn world to deliver the late value in two different shapes.
+        arrived (tell inactive field (obj/accessor-declaration 'duration actual))
+        restored (tell arrived owner (tms/distributed-premise-update :enabled 3 true))
+        scalar (tell inactive field 99)]
+    (is (value/nothing? (projection active result)))
+    (is (value/nothing? (projection inactive field)))
+    (is (value/nothing? (projection arrived result)))
+    (is (= 5 (projection restored result)))
+    (is (= #{:enabled} (supports restored result)))
+    (is (= 99 (projection scalar field)))
+    (is (value/nothing? (projection scalar result)))))
