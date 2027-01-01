@@ -5,7 +5,10 @@
   the strongest reducer projection computes the currently active view."
   (:require [clojure.set :as set]
             [propagators.infra.cells.value :as value]
-            [propagators.infra.datastructures.compound-object :as obj]
+            [propagators.infra.datastructures.compound-object.core :as obj]
+            [propagators.infra.datastructures.compound-object.merge :as accessor]
+            [propagators.infra.datastructures.event.core :as event]
+            [propagators.infra.datastructures.named-network :as named]
             [propagators.infra.datastructures.reducer-cell :as reducer]
             [propagators.infra.ids :as ids]
             [propagators.infra.message :refer [message]]
@@ -151,17 +154,17 @@
   [active-premises c]
   (every? active-premises (supports c)))
 
-(defn- proposition-entry
-  [claims]
-  (let [values (set (map claim-value claims))]
-    (if (= 1 (count values))
-      {:tms/status :justified
-       :tms/value (first values)
-       :tms/claims (set (map claim-id claims))}
-      {:tms/status :conflict
-       :tms/value value/contradiction
-       :tms/values values
-       :tms/claims (set (map claim-id claims))})))
+(defn- agreement [values ids]
+  ;; Distinct premise sets can witness different revisions of one signal.
+  ;; Preserve the individual claims. Combine just their active view.
+  (let [only? (= 1 (count values))
+        timeline (when-not only? (event/shared-history values))]
+    (if (or only? timeline)
+      {:tms/status :justified :tms/value (if only? (first values) timeline) :tms/claims ids}
+      {:tms/status :conflict :tms/value value/contradiction :tms/values values :tms/claims ids})))
+
+(defn- proposition-entry [claims]
+  (agreement (into #{} (map claim-value) claims) (into #{} (map claim-id) claims)))
 
 (defn tms-view
   [slots]
@@ -282,6 +285,23 @@
   [a b]
   (= (fact-data a) (fact-data b)))
 
+(defn- refined-claim [a b]
+  ;; Only comparable extensions of the same claim, proposition and supporting
+  ;; evidence may refine a slot. Neither a changed fact nor a replacement fits.
+  (when (and (claim? a) (claim? b)
+             (= (dissoc (claim-data a) :tms/value)
+                (dissoc (claim-data b) :tms/value)))
+    (let [x (claim-value a) y (claim-value b)]
+      (cond
+        (and (accessor/accessor-network? x) (accessor/accessor-network? y))
+        (cond
+          (= true (named/named-network->= x y)) a
+          (= true (named/named-network->= y x)) b)
+        (and (event/event-content? x) (event/event-content? y))
+        (cond
+          (event/includes-history? x y) a
+          (event/includes-history? y x) b)))))
+
 (defn- merge-slot-maps
   [content update]
   (reduce-kv
@@ -289,7 +309,9 @@
      (if (contains? slots k)
        (if (fact-equal? (get slots k) v)
          slots
-         (reduced value/contradiction))
+         (if-let [refined (refined-claim (get slots k) v)]
+           (assoc slots k refined)
+           (reduced value/contradiction)))
        (assoc slots k v)))
    (or content {})
    (or update {})))
@@ -336,14 +358,7 @@
   (let [value->claims (get-in index [:active-values proposition])
         values (keys value->claims)
         entry (when (seq values)
-                (if (= 1 (count values))
-                  {:tms/status :justified
-                   :tms/value (first values)
-                   :tms/claims (set (mapcat val value->claims))}
-                  {:tms/status :conflict
-                   :tms/value value/contradiction
-                   :tms/values (set values)
-                   :tms/claims (set (mapcat val value->claims))}))]
+                (agreement (set values) (into #{} (mapcat val) value->claims)))]
     (if entry
       (assoc-in index [:propositions proposition] entry)
       (update index :propositions dissoc proposition))))
@@ -431,6 +446,13 @@
    :tms/slots {}
    index-key (empty-index)})
 
+(defn- refine-indexed-claim [index fact]
+  (let [id (claim-id fact)]
+    (-> index
+        (set-indexed-claim-active id false)
+        (update :claims dissoc id)
+        (index-claim fact))))
+
 (defn- index-fact
   [content fact]
   (cond
@@ -445,9 +467,15 @@
 
         (fact-equal? existing fact) content
         :else
-        (value/contradiction-with-provenance
-         (set/union (slots-provenance (:tms/slots content))
-                    (slots-provenance {slot-key fact})))))
+        (if-let [refined (refined-claim existing fact)]
+          (if (identical? existing refined)
+            content
+            (-> content
+                (assoc-in [:tms/slots slot-key] refined)
+                (update index-key refine-indexed-claim refined)))
+          (value/contradiction-with-provenance
+           (set/union (slots-provenance (:tms/slots content))
+                      (slots-provenance {slot-key fact}))))))
 
     (premise-state? fact)
     (let [p (premise fact)
@@ -622,6 +650,43 @@
                                     distributed-proposition
                                     result
                                     supports))))))))
+
+(defn- alternatives [x]
+  (cond
+    (distributed-value? x)
+    (for [c (active-claims-for (tms-view (distributed-slots x)) distributed-proposition)]
+      [(claim-id c) (claim-value c) (support-objects c)])
+    (value/nothing? x) []
+    :else [[nil x []]]))
+
+(defn- already-projected? [link id]
+  ;; An in/out argument can feed a projected claim back to the same port.
+  ;; It adds no evidence. Keep independent claims and all premise updates.
+  (and (vector? id) (= ::projection (second id))
+       (or (= link (first id)) (recur link (peek id)))))
+
+(defn distributed-projection-update
+  "Condition each projected alternative on its owner. Preserve an independent
+  assignment to the receiving cell and never turn a retractable conflict into
+  an unconditional contradiction."
+  [link owner field previous]
+  (let [states (distributed-state-update [owner field])
+        claims (if (value/contradiction? field)
+                 (let [supports (distributed-supports owner)]
+                   [(claim [link (set (map support-data supports))] distributed-proposition
+                           value/contradiction supports)])
+                 (for [[gate _ premises] (alternatives owner)
+                       [id v supports] (alternatives field)
+                       :when (not (already-projected? link id))]
+                   (claim [link ::projection gate id] distributed-proposition v
+                          (into (set premises) supports))))
+        claims (if (or (value/unusable? previous) (distributed-value? previous)
+                       (accessor/accessor-network? previous))
+                 claims
+                 (conj claims (claim [::assignment link] distributed-proposition previous [])))]
+    (if (value/contradiction? states)
+      states
+      (merge-distributed-content states (distributed-content (slots-for claims))))))
 
 (defn strongest-distributed-value
   [content]

@@ -4,6 +4,7 @@
             [propagators.infra.cells.value :as value]
             [propagators.infra.core :as core]
             [propagators.infra.datastructures.behavior :as behavior]
+            [propagators.infra.datastructures.event :as event]
             [propagators.infra.datastructures.compound-object :as obj]
             [propagators.infra.datastructures.reducer-cell :as reducer]
             [propagators.infra.datastructures.tms :as tms]
@@ -428,3 +429,69 @@
 (deftest raw-tms-projection-does-not-claim-to-retract-ordinary-output
   (is (re-find #"not retracted"
                (slurp "src/propagators/infra/datastructures/tms.clj"))))
+
+(deftest supported-structures-retain-monotone-topology-refinements
+  (let [partial (obj/accessor-declaration :car (node-id :head))
+        complete (obj/register-accessor-parent partial :cdr (node-id :tail))
+        other (obj/accessor-declaration :car (node-id :other-head))
+        update #(tms/distributed-input-update :pair % :selected 1 :program)
+        merge-inputs (fn [storage a b]
+                       (tms/merge-distributed-content (storage (update a)) (update b)))]
+    (doseq [storage [identity indexed]]
+      (doseq [[a b] [[partial complete] [complete partial]]]
+        (let [merged (merge-inputs storage a b)
+              withdrawn (tms/merge-distributed-content
+                         merged (tms/distributed-premise-update :selected 2 false))]
+          (is (= complete (tms/distributed-base-value (tms/strongest-distributed-value merged))))
+          (is (value/nothing? (tms/strongest-distributed-value withdrawn)))))
+      (is (value/contradiction? (merge-inputs storage partial other)))
+      (is (value/contradiction? (merge-inputs storage 5 6)))
+      (is (value/contradiction?
+           (tms/merge-distributed-content
+            (storage (update partial))
+            (tms/distributed-input-update :pair complete :different 1 :program)))))))
+
+(deftest projected-in-out-ports-stop-at-a-fixed-point-without-hiding-fresh-evidence
+  (let [owner (tms/distributed-input-update :factory :identity :chosen 1 :policy)
+        project (fn [id v] (tms/distributed-projection-update id owner v value/nothing))
+        first-pass (project :outer 2)
+        returned (project :inner first-pass)
+        merge-inputs tms/merge-distributed-content
+        extra (tms/distributed-input-update :input 3 :meter 1 :sensor)
+        competing (project :outer (merge-inputs returned extra))
+        both (merge-inputs first-pass competing)
+        retract (tms/distributed-premise-update :meter 2 false)
+        restored (merge-inputs both (project :outer (merge-inputs returned retract)))]
+    (is (= first-pass (merge-inputs first-pass (project :outer first-pass))))
+    (is (= first-pass (merge-inputs first-pass (project :outer returned))))
+    (is (value/contradiction? (tms/strongest-distributed-value both)))
+    (is (= 2 (tms/distributed-base-value (tms/strongest-distributed-value restored))))))
+
+(deftest independent-support-for-one-timeline-keeps-all-histories
+  (let [sample #(event/active-event :temp :sensor % (inc %))
+        history (fn [& ts] (event/content-value (map sample ts)))
+        propose (fn [id payload] (tms/distributed-input-update id payload id 1 :program))
+        a (propose :a (history 1 2))
+        b (propose :b (history 2 3))
+        project #(tms/distributed-base-value (tms/strongest-distributed-value %))
+        readings #(into #{} (map event/timestamp) (event/facts (project %)))
+        merge-two tms/merge-distributed-content]
+    (doseq [storage [identity indexed]]
+      (doseq [[left right] [[a b] [b a]]]
+        (let [both (merge-two (storage left) right)
+              first-only (merge-two both (tms/distributed-premise-update :b 2 false))
+              restored (merge-two first-only (tms/distributed-premise-update :b 3 true))]
+          (is (= #{1 2 3} (readings both)))
+          (is (= #{1 2} (readings first-only)))
+          (is (= #{1 2 3} (readings restored)))
+          (is (= [4] (mapv event/event-value (event/active-facts (project restored)))))
+          (is (= #{1 2 3} (readings both)))))
+      (is (= #{1 2 3} (readings (merge-two (storage a) (propose :a (history 1 2 3))))))
+      (is (= #{1 2} (readings (merge-two (storage a) (propose :a (history 1))))))
+      (is (value/contradiction? (merge-two (storage a) (propose :a (history 2 3)))))
+      (doseq [other [(event/active-event :temp :sensor 2 99)
+                     (event/active-event :another :sensor 2 3)
+                     (event/event-fact {:input-id :temp :source :sensor :timestamp 2 :value 3
+                                        :evidence #{{:input-id :temp :source :another :timestamp 2}}})]]
+        (is (value/contradiction?
+             (project (merge-two (storage a) (propose :b (event/content-value [other]))))))))))

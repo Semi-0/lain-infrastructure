@@ -91,22 +91,24 @@
    (bind-name app-key :out out-id)])
 
 (defn- frame-context
-  [network closure-id app-key]
+  [network closure-id app-key operator project]
   {:closure-id closure-id
+   :operator operator
    :app-key app-key
    :network network
    :stable-id (fn [& parts] (stable-node-id (into [app-key] parts)))
    :apply (fn [closure-id arg-ids out-id]
-            (apply-closure-effect closure-id arg-ids out-id))
+            (apply-closure-effect closure-id arg-ids out-id project))
    :recur (fn [arg-ids out-id]
-            (apply-closure-effect closure-id arg-ids out-id))
+            (apply-closure-effect closure-id arg-ids out-id project))
    :when (fn [when-key condition-id body-f]
            (when-effect when-key condition-id body-f))})
 
 (defn- apply-closure-activation
-  [closure-id arg-ids out-id app-key]
+  [closure-id arg-ids out-id app-key project]
   (fn [_inputs _outputs network]
-    (let [closure (app/cell-strongest-or-nothing network closure-id)]
+    (let [operator (app/cell-strongest-or-nothing network closure-id)
+          closure (if (unusable-closure? operator) operator (project operator))]
       (cond
         (unusable-closure? closure)
         []
@@ -118,7 +120,7 @@
         []
 
         :else
-        (let [ctx (frame-context network closure-id app-key)
+        (let [ctx (frame-context network closure-id app-key operator project)
               body (:gur.flat/body closure)]
           [(frame-bootstrap app-key closure-id out-id)
            (body ctx arg-ids out-id)])))))
@@ -127,17 +129,19 @@
   "Declare a recursive closure application into the main network.
 
   The application prop listens to closure, args, and out. Including out as an
-  input lets late output writes wake bidirectional body topology."
-  [closure-id arg-ids out-id]
-  (let [app-key (application-key closure-id arg-ids out-id)
-        prop-id (stable-node-id [app-key :apply-prop])]
-    (declare-prop prop-id
-                      (application-inputs closure-id arg-ids out-id)
-                      (application-outputs arg-ids out-id)
-                      (apply-closure-activation closure-id
-                                                (vec arg-ids)
-                                                out-id
-                                                app-key))))
+  input lets late output writes wake bidirectional body topology. An optional
+  projection resolves a supported operator to its closure. The original value
+  and input cell stay available to the body for live output boundaries."
+  ([closure-id arg-ids out-id]
+   (apply-closure-effect closure-id arg-ids out-id identity))
+  ([closure-id arg-ids out-id project]
+   (let [app-key (application-key closure-id arg-ids out-id)
+         prop-id (stable-node-id [app-key :apply-prop])]
+     (declare-prop prop-id
+                   (application-inputs closure-id arg-ids out-id)
+                   (application-outputs arg-ids out-id)
+                   (apply-closure-activation closure-id (vec arg-ids)
+                                             out-id app-key project)))))
 
 (defn when-effect
   [when-key condition-id body-f]

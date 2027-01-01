@@ -126,6 +126,9 @@
    (java.util.UUID/nameUUIDFromBytes
     (.getBytes (pr-str (into [:compound-object/accessor] parts)) "UTF-8"))))
 
+(defn peer-slot-id [slot-key parent-id collection-id]
+  (stable-node-id [:peer slot-key parent-id collection-id]))
+
 (defn- canonical-cell-key
   [slot-key]
   (core/internal-metadata-key :accessor slot-key :canonical-cell))

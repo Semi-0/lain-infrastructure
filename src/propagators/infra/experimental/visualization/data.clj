@@ -5,17 +5,15 @@
             [propagators.infra.datastructures.compound-object :as obj]
             [propagators.infra.datastructures.dependency :as dependency]
             [propagators.infra.datastructures.reducer-cell :as reducer]
-            [propagators.infra.datastructures.scope-source :as scope]
             [propagators.infra.datastructures.tms.core :as tms]
             [propagators.infra.network :as net]
             [propagators.infra.relationship-observer :as observer]))
 
 (defn evidence-value [v]
-  (let [v (scope/unwrap v)]
-    (tms/distributed-base-value
-     (if (tms/distributed-content? v)
-       (tms/strongest-distributed-value v)
-       v))))
+  (tms/distributed-base-value
+   (if (tms/distributed-content? v)
+     (tms/strongest-distributed-value v)
+     v)))
 
 (defn payload [v] (dependency/unwrap (evidence-value v)))
 

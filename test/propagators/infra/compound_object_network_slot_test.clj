@@ -7,6 +7,7 @@
             [propagators.infra.datastructures.compound-object.patch :as compound-patch]
             [propagators.infra.datastructures.compound-object.network-slot :as network-slot]
             [propagators.infra.datastructures.named-network :as named]
+            [propagators.infra.datastructures.tms.core :as tms]
             [propagators.infra.helpers.task-queue :as tq]
             [propagators.infra.ids :refer [new-node-id]]
             [propagators.infra.message :as msg]
@@ -413,3 +414,229 @@
                                  :cell-count :prop-count
                                  :collection-changed-on-update?
                                  :first-value :last-value])}))
+
+(deftest late-slot-readers-observe-contradictions
+  (let [[owner a b reader] (repeatedly 4 new-node-id)
+        start (-> (nb/install-cells [owner a b])
+                  (nb/seed-cell a 1) (nb/seed-cell b 2))
+        [pa n] ((obj/p:slot 'x a owner) start)
+        [pb n] ((obj/p:slot 'x b owner) n)
+        conflicted (nb/run-propagators n [pa pb])
+        [id props attached] (obj/install-slot-access conflicted 'x owner reader)
+        settled (nb/run-propagators attached props)]
+    (is (value/contradiction? (net/network-cell-strongest conflicted a)))
+    (is (value/contradiction? (net/network-cell-strongest settled id)))
+    (is (value/contradiction? (:parent-value (run-network-slot 'x {'x value/contradiction} ::none))))
+    (is (value/nothing? (:parent-value (run-network-slot 'x {} ::none))))))
+
+(deftest a-reader-installed-before-the-structure-follows-later-field-updates
+  (let [[field source alias reader] (repeatedly 4 new-node-id)
+        [read-id n] ((obj/p:slot 'item reader alias) (nb/install-cells [field source alias reader]))
+        [write-id n] ((obj/p:slot 'item field source) n)
+        initial (nb/run-propagators n [read-id write-id])
+        [tasks attached] (core/eval-cell alias (msg/message alias (net/network-cell-content initial source))
+                                         initial)
+        open (nb/run-propagators attached tasks)
+        [tasks changed] (core/eval-cell field (msg/message field 42) open)
+        updated (nb/run-propagators changed tasks)]
+    (is (value/nothing? (net/network-cell-strongest open reader)))
+    (is (= 42 (net/network-cell-strongest updated reader)))
+    (is (= (prop-count open) (prop-count (nb/run-propagators updated [read-id write-id]))))))
+
+(defn- tell [network id update]
+  (let [[tasks n] (core/eval-cell id (msg/message id update) network)]
+    (nb/run-propagators n tasks)))
+
+(defn- read-slot [n key parent collection]
+  (let [[p n] ((obj/p:slot key parent collection) n)]
+    (nb/run-propagators n [p])))
+
+(defn- supports [n id]
+  (set (map tms/support-premise (tms/distributed-supports (net/network-cell-content n id)))))
+
+(defn- projection [n id]
+  (tms/distributed-base-value (net/network-cell-strongest n id)))
+
+(deftest supported-fields-are-live-and-retain-only-relevant-premises
+  (doseq [early? [false true]]
+    (let [[owner duration energy minutes cost] (repeatedly 5 new-node-id)
+          receipt (-> (obj/empty-accessor-network)
+                      (obj/register-accessor-parent 'minutes duration)
+                      (obj/register-accessor-parent 'energy energy))
+          initial (-> (nb/install-cells [owner duration energy minutes cost])
+                      (tell energy 3)
+                      (cond-> early? (read-slot 'minutes minutes owner))
+                      (tell owner (tms/distributed-input-update :trip receipt :relay 1 :trip))
+                      (cond-> (not early?) (read-slot 'minutes minutes owner))
+                      (read-slot 'energy cost owner))
+          arrived (tell initial duration (tms/distributed-input-update :lag 5 :meter 1 :meter))
+          withdrawn (tell arrived duration (tms/distributed-premise-update :meter 2 false))
+          restored (tell withdrawn duration (tms/distributed-premise-update :meter 3 true))
+          disabled (tell restored owner (tms/distributed-premise-update :relay 2 false))
+          enabled (tell disabled owner (tms/distributed-premise-update :relay 3 true))]
+      (is (value/nothing? (projection initial minutes)))
+      (is (= 5 (projection arrived minutes)))
+      (is (= #{:meter :relay} (supports arrived minutes)))
+      (is (= #{:relay} (supports arrived cost)))
+      (is (= minutes (obj/existing-slot-cell-id arrived 'minutes owner)))
+      (is (= #{minutes} (set (keys (get (obj/accessor-declarations-for arrived owner) 'minutes)))))
+      (is (= receipt (projection arrived owner)))
+      (is (value/nothing? (projection withdrawn minutes)))
+      (is (= 3 (projection withdrawn cost)))
+      (is (= 5 (projection restored minutes)))
+      (is (every? value/nothing? (map #(projection disabled %) [minutes cost])))
+      (is (= [5 3] (mapv #(projection enabled %) [minutes cost])))
+      (is (= (net/network-cell-content restored duration)
+             (net/network-cell-content disabled duration)))
+      (is (= (net/net-graph arrived) (net/net-graph enabled))))))
+
+(deftest supported-fields-propagate-in-both-directions
+  (let [[owner field writer reader] (repeatedly 4 new-node-id)
+        receipt (obj/accessor-declaration 'minutes field)
+        initial (-> (nb/install-cells [owner field writer reader])
+                    (tell owner (tms/distributed-input-update :trip receipt :relay 1 :trip))
+                    (read-slot 'minutes writer owner)
+                    (read-slot 'minutes reader owner))
+        updated (tell initial writer (tms/distributed-input-update :fix 5 :revision 1 :source))
+        withdrawn (tell updated writer (tms/distributed-premise-update :revision 2 false))
+        restored (tell withdrawn writer (tms/distributed-premise-update :revision 3 true))
+        closed (tell restored owner (tms/distributed-premise-update :relay 2 false))]
+    (is (= [5 5] (mapv #(projection updated %) [field reader])))
+    (is (= #{:revision :relay} (supports updated reader)))
+    (is (every? value/nothing? (map #(projection withdrawn %) [field reader])))
+    (is (= [5 5] (mapv #(projection restored %) [field reader])))
+    (is (every? value/nothing? (map #(projection closed %) [field reader])))
+    (is (= 5 (projection closed writer)))
+    (is (= #{:revision} (supports closed writer)))))
+
+(deftest supported-embedded-slot-values-depend-on-the-owner
+  (doseq [x [{:a 4} (obj/compound-object {:a 4})]]
+    (let [[owner reader] (repeatedly 2 new-node-id)
+          active (-> (nb/install-cells [owner reader])
+                     (tell owner (tms/distributed-input-update :obj x :enabled 1 :obj))
+                     (read-slot :a reader owner))
+          inactive (tell active owner (tms/distributed-premise-update :enabled 2 false))]
+      (is (= 4 (projection active reader)))
+      (is (= #{:enabled} (supports active reader)))
+      (is (value/nothing? (projection inactive reader))))))
+
+(deftest supported-slot-alternatives-can-supply-the-same-value
+  (let [[owner field reader] (repeatedly 3 new-node-id)
+        receipt (obj/accessor-declaration :a field)
+        first-reading (-> (nb/install-cells [owner field reader])
+                          (tell field (tms/distributed-input-update :a 5 :first 1 :sensor))
+                          (tell owner (tms/distributed-input-update :obj receipt :enabled 1 :obj))
+                          (read-slot :a reader owner))
+        both (tell first-reading field (tms/distributed-input-update :b 5 :second 1 :sensor))
+        second-reading (tell both field (tms/distributed-premise-update :first 2 false))]
+    (is (= #{:enabled :first :second} (supports both reader)))
+    (is (= 5 (projection second-reading reader)))
+    (is (= #{:enabled :second} (supports second-reading reader)))))
+
+(deftest supported-slot-conflict-is-explained-and-retractable
+  (let [[owner field reader] (repeatedly 3 new-node-id)
+        receipt (obj/accessor-declaration :a field)
+        initial (-> (nb/install-cells [owner field reader])
+                    (tell field (tms/distributed-input-update :a 5 :first 1 :sensor))
+                    (tell owner (tms/distributed-input-update :obj receipt :enabled 1 :obj))
+                    (read-slot :a reader owner))
+        conflict (tell initial field (tms/distributed-input-update :b 6 :second 1 :sensor))
+        v (projection conflict reader)
+        restored (tell conflict field (tms/distributed-premise-update :first 2 false))]
+    (is (value/contradiction? v))
+    (is (every? (value/contradiction-provenance v)
+                [[:tms/premise :enabled] [:tms/premise :first] [:tms/premise :second]]))
+    (is (= 6 (projection restored reader)))
+    (is (= #{:enabled :second} (supports restored reader)))))
+
+(deftest independent-writers-cannot-bypass-the-support-on-a-new-reader
+  (let [[owner field writer reader] (repeatedly 4 new-node-id)
+        receipt (obj/accessor-declaration :a field)
+        initial (-> (nb/install-cells [owner field writer reader])
+                    (tell writer 5)
+                    (tell owner (tms/distributed-input-update :obj receipt :enabled 1 :obj))
+                    (read-slot :a writer owner))
+        [id props network] (obj/install-slot-access initial :a owner reader)
+        active (nb/run-propagators network props)
+        withdrawn (tell active owner (tms/distributed-premise-update :enabled 2 false))]
+    (is (= reader id))
+    (is (= #{:enabled} (supports active id)))
+    (is (value/nothing? (projection withdrawn id)))
+    (is (= 5 (projection withdrawn writer)))))
+
+(deftest conflicting-owner-premises-do-not-permanently-poison-projections
+  (let [[owner first-field second-field reader] (repeatedly 4 new-node-id)
+        claim #(tms/distributed-input-update %1 (obj/accessor-declaration :a %2) %1 1 :owner)
+        first-reading (-> (nb/install-cells [owner first-field second-field reader])
+                          (tell first-field 5)
+                          (tell second-field 7)
+                          (tell owner (claim :first first-field))
+                          (read-slot :a reader owner))
+        conflict (tell first-reading owner (claim :second second-field))
+        revised (tell conflict owner (tms/distributed-premise-update :first 2 false))]
+    (is (value/contradiction? (projection conflict reader)))
+    (is (every? (value/contradiction-provenance (projection conflict reader))
+                [[:tms/premise :first] [:tms/premise :second]]))
+    (is (= 7 (projection revised reader)))
+    (is (= #{:second} (supports revised reader)))))
+
+(deftest independently-given-field-requirement-is-retained
+  (let [[owner field reader] (repeatedly 3 new-node-id)
+        assigned (-> (nb/install-cells [owner field reader])
+                     (tell field 5)
+                     (tell reader 7)
+                     (tell owner (tms/distributed-input-update
+                                  :obj (obj/accessor-declaration :a field) :route 1 :obj))
+                     (read-slot :a reader owner))
+        disabled (tell assigned owner (tms/distributed-premise-update :route 2 false))]
+    (is (nil? (obj/existing-slot-cell-id assigned :a owner)))
+    (is (value/contradiction? (projection assigned reader)))
+    (is (contains? (value/contradiction-provenance (projection assigned reader))
+                   [:tms/premise :route]))
+    (is (= 7 (projection disabled reader)))
+    (is (= 5 (projection disabled field)))))
+
+(deftest stale-scalar-does-not-fill-a-new-field-during-a-simultaneous-switch
+  (let [[owner a b reader] (repeatedly 4 new-node-id)
+        selected #(tms/distributed-input-update %1 (obj/accessor-declaration 'details %2) %1 1 :choice)
+        initial (-> (nb/install-cells [owner a b reader])
+                    (tell a 5)
+                    (tell owner (selected :a a))
+                    (read-slot 'details reader owner))
+        [tasks revised] (core/eval-cell owner
+                                        (msg/message owner (tms/merge-distributed-content
+                                                            (tms/distributed-premise-update :a 2 false)
+                                                            (selected :b b))) initial)
+        requester (first (filter #(= [:compound-object/network-slot 'details]
+                                      (prop/prop-name (net/network-env-lookup revised %)))
+                                 (:outputs (get (net/net-graph revised) owner))))
+        ;; Run the new reader first, before delivering the withdrawal to the old link.
+        activated (nb/run-propagators revised [requester])
+        settled (nb/run-propagators activated tasks)
+        supplied (tell settled b 7)]
+    (is (empty? (obj/accessor-declarations-for initial reader)))
+    (is (value/nothing? (net/network-cell-content settled b)))
+    (is (value/nothing? (projection settled reader)))
+    (is (= 7 (projection supplied reader)))
+    (is (= #{:b} (supports supplied reader)))))
+
+(deftest no-shape-after-withdrawing-an-unanswered-reader
+  (let [[owner field actual reader result] (repeatedly 5 new-node-id)
+        active (-> (nb/install-cells [owner field actual reader result])
+                   (tell actual 5)
+                   (tell owner (tms/distributed-input-update :obj (obj/accessor-declaration 'details field)
+                                                             :enabled 1 :obj))
+                   (read-slot 'details reader owner)
+                   (read-slot 'duration result reader))
+        inactive (tell active owner (tms/distributed-premise-update :enabled 2 false))
+        ;; Fork the withdrawn world to deliver the late value in two different shapes.
+        arrived (tell inactive field (obj/accessor-declaration 'duration actual))
+        restored (tell arrived owner (tms/distributed-premise-update :enabled 3 true))
+        scalar (tell inactive field 99)]
+    (is (value/nothing? (projection active result)))
+    (is (value/nothing? (projection inactive field)))
+    (is (value/nothing? (projection arrived result)))
+    (is (= 5 (projection restored result)))
+    (is (= #{:enabled} (supports restored result)))
+    (is (= 99 (projection scalar field)))
+    (is (value/nothing? (projection scalar result)))))
