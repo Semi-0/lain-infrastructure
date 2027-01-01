@@ -3,6 +3,7 @@
   (:require [propagators.infra.cells.cell :as cell]
             [propagators.infra.cells.value :as value]
             [propagators.infra.datastructures.named-network :as named]
+            [propagators.infra.graph :as graph]
             [propagators.infra.ids :as ids]
             [propagators.infra.message :refer [message]]
             [propagators.infra.network :as net]
@@ -31,11 +32,9 @@
   [n slot-key slot-value]
   (let [slot-id (or (net/network-dict-entry n slot-key)
                     (ids/new-node-id))
-        n' (if (contains? (net/net-env n) slot-id)
-             n
-             (nb/install-cell n slot-id slot-value slot-value))]
-    (-> n'
-        (net/assoc-net-cell slot-id (cell/cell slot-value slot-value))
+        fresh? (not (contains? (net/net-env n) slot-id))]
+    (-> (cond-> n fresh? (net/assoc-net-node slot-id (graph/blank-node)))
+        (nb/seed-cell slot-id slot-value)
         (net/assoc-net-dict-entry slot-key slot-id)
         (net/update-net-dict-entry slot-index-key
                                    #(assoc (or % {}) slot-key #{})))))
@@ -70,17 +69,29 @@
     (when-not (value/contradiction? collection-net)
       (net/network-dict-entry collection-net slot-key))))
 
+(defn- absent-field? [x k]
+  ;; Protocol probes use keywords and internal paths. Plain networks can
+  ;; also be maps, but their fields live in the network dictionary.
+  (and (or (keyword? k) (and (vector? k) (= internal-metadata-prefix (first k))))
+       (if (vector? x)
+         (not= k :count)
+         (and (or (instance? clojure.lang.PersistentArrayMap x)
+                  (instance? clojure.lang.PersistentHashMap x))
+              (not (contains? x k))
+              (not (net/net? x))))))
+
+(defn- read-slot [x k read-cell]
+  (when-not (absent-field? x k)
+    (let [n (compound-object x)]
+      (when-not (value/contradiction? n)
+        (when-let [id (net/network-dict-entry n k)]
+          (read-cell n id))))))
+
 (defn slot-strongest [collection slot-key]
-  (let [collection-net (compound-object collection)]
-    (when-not (value/contradiction? collection-net)
-      (when-let [id (slot-cell-id collection-net slot-key)]
-        (net/network-cell-strongest collection-net id)))))
+  (read-slot collection slot-key net/network-cell-strongest))
 
 (defn slot-content [collection slot-key]
-  (let [collection-net (compound-object collection)]
-    (when-not (value/contradiction? collection-net)
-      (when-let [id (slot-cell-id collection-net slot-key)]
-        (net/network-cell-content collection-net id)))))
+  (read-slot collection slot-key net/network-cell-content))
 
 (def slot-value slot-strongest)
 

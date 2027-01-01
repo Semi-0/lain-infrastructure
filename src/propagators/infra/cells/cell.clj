@@ -1,5 +1,6 @@
 (ns propagators.infra.cells.cell
   (:require [propagators.infra.cells.value :as value]
+            [propagators.infra.graph :as graph]
             [propagators.infra.ids :as ids]))
 
 (defrecord Cell [name content strongest])
@@ -14,7 +15,7 @@
   ([content strongest]
    (cell :cell/anonymous content strongest))
   ([name content strongest]
-   (map->Cell {:name name :content content :strongest strongest})))
+   (->Cell name content strongest)))
 
 (def make-cell cell)
 
@@ -29,30 +30,16 @@
   [c]
   (:strongest c))
 
+;; Network depends on cell. Resolve its Vars only after both namespaces load.
+(def ^:private as-net (delay (requiring-resolve 'propagators.infra.network/as-net)))
+(def ^:private assoc-node (delay (requiring-resolve 'propagators.infra.network/assoc-net-node)))
+(def ^:private assoc-cell (delay (requiring-resolve 'propagators.infra.network/assoc-net-cell)))
+
 (defn construct-cell
-  ([]
-   (construct-cell (ids/new-node-id)))
-  ([id]
-   (fn [arg]
-     (let [as-net (requiring-resolve 'propagators.infra.network/as-net)
-           assoc-net-node (requiring-resolve 'propagators.infra.network/assoc-net-node)
-           assoc-net-cell (requiring-resolve 'propagators.infra.network/assoc-net-cell)
-           blank-node (requiring-resolve 'propagators.infra.graph/blank-node)
-           net (as-net arg)
-           n (-> net
-                 (assoc-net-node id (blank-node))
-                 (assoc-net-cell id (cell id value/nothing value/nothing)))]
-       [id n])))
-  ([id content strongest]
-   (construct-cell id id content strongest))
+  ([] (construct-cell (ids/new-node-id)))
+  ([id] (construct-cell id id value/nothing value/nothing))
+  ([id content strongest] (construct-cell id id content strongest))
   ([id name content strongest]
    (fn [arg]
-     (let [as-net (requiring-resolve 'propagators.infra.network/as-net)
-           assoc-net-node (requiring-resolve 'propagators.infra.network/assoc-net-node)
-           assoc-net-cell (requiring-resolve 'propagators.infra.network/assoc-net-cell)
-           blank-node (requiring-resolve 'propagators.infra.graph/blank-node)
-           net (as-net arg)
-           n (-> net
-                 (assoc-net-node id (blank-node))
-                 (assoc-net-cell id (cell name content strongest)))]
-       [id n]))))
+     (let [n (@assoc-node (@as-net arg) id (graph/blank-node))]
+       [id (@assoc-cell n id (cell name content strongest))]))))

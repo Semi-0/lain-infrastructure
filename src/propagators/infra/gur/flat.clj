@@ -8,21 +8,15 @@
             [propagators.infra.ids :as ids]
             [propagators.infra.message :refer [message]]
             [propagators.infra.network :as net]
-            [propagators.infra.network-patch :as patch])
-  (:import [java.nio.charset StandardCharsets]
-           [java.util UUID]))
+            [propagators.infra.network-patch :as patch]))
 
 (def root-key [:gur.flat :root])
 (def cell-index-key [:gur.flat :cells])
 (def prop-index-key [:gur.flat :props])
 (def name-bindings-key patch/name-bindings-key)
 
-(defn stable-node-id
-  [parts]
-  (ids/->NodeId
-   (UUID/nameUUIDFromBytes
-    (.getBytes (pr-str (into [:gur.flat] parts))
-               StandardCharsets/UTF_8))))
+(defn stable-node-id [parts]
+  (ids/derived-id (into [:gur.flat] parts)))
 
 (defn vm-net
   ([] (vm-net net/empty-net))

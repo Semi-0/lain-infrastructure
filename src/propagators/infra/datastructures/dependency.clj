@@ -6,17 +6,13 @@
             [propagators.infra.datastructures.compound-object :as obj]
             [propagators.infra.graph :as graph]
             [propagators.infra.ids :as ids]
-            [propagators.infra.network :as net])
-  (:import [java.nio.charset StandardCharsets]
-           [java.util UUID]))
+            [propagators.infra.network :as net]))
 
 (def base-layer :base)
 (def sources-layer :dependency/sources)
 
 (defn- stable-node-id [& seed]
-  (ids/->NodeId
-   (UUID/nameUUIDFromBytes
-    (.getBytes (pr-str seed) StandardCharsets/UTF_8))))
+  (ids/derived-id seed))
 
 (defn dependency-value
   [payload sources]

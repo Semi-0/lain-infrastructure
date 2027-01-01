@@ -120,11 +120,8 @@
 
     :else value/contradiction))
 
-(defn- stable-node-id
-  [parts]
-  (ids/->NodeId
-   (java.util.UUID/nameUUIDFromBytes
-    (.getBytes (pr-str (into [:compound-object/accessor] parts)) "UTF-8"))))
+(defn- stable-node-id [parts]
+  (ids/derived-id (into [:compound-object/accessor] parts)))
 
 (defn peer-slot-id [slot-key parent-id collection-id]
   (stable-node-id [:peer slot-key parent-id collection-id]))
@@ -140,8 +137,7 @@
 (defn- ensure-canonical-cell
   [n slot-key]
   (let [id (canonical-cell-id slot-key)]
-    (-> (cond-> n
-          (not (contains? (net/net-env n) id)) (nb/install-cell id))
+    (-> (nb/ensure-cell n id)
         (net/assoc-net-dict-entry (canonical-cell-key slot-key) id))))
 
 (defn accessor-parent-ids
@@ -177,13 +173,8 @@
   [slot-key parent-id]
   (core/internal-metadata-key :accessor slot-key :avatar parent-id))
 
-(defn- avatar-cell-id
-  [slot-key parent-id]
+(defn accessor-avatar-id [slot-key parent-id]
   (stable-node-id [:avatar slot-key parent-id]))
-
-(defn accessor-avatar-id
-  [slot-key parent-id]
-  (avatar-cell-id slot-key parent-id))
 
 (defn- sync-marker-key
   [slot-key parent-id direction]
@@ -210,7 +201,7 @@
   [collection-net slot-key parent-id]
   (let [network (as-accessor-network collection-net)
         canonical-id (canonical-cell-id slot-key)
-        avatar-id (avatar-cell-id slot-key parent-id)
+        avatar-id (accessor-avatar-id slot-key parent-id)
         to-canonical-id (sync-prop-id slot-key parent-id :from->canonical)
         from-canonical-id (sync-prop-id slot-key parent-id :canonical->from)]
     (cond-> []
@@ -254,18 +245,16 @@
 (defn- ensure-accessor-bi-sync
   [n slot-key parent-id parent-avatar-id canonical-avatar-id]
   (let [from-key (sync-marker-key slot-key parent-id :from->canonical)
-        to-key (sync-marker-key slot-key parent-id :canonical->from)
-        from-prop-id (sync-prop-id slot-key parent-id :from->canonical)
-        to-prop-id (sync-prop-id slot-key parent-id :canonical->from)]
-    ;; ponytail: markers are the idempotence contract; graph rechecks are the hot path.
+        to-key (sync-marker-key slot-key parent-id :canonical->from)]
+    ;; Both markers certify that the two synchronization edges were installed.
     (if (and (net/network-dict-entry n from-key)
              (net/network-dict-entry n to-key))
       n
       (-> n
-          (install-content-copy from-prop-id
+          (install-content-copy (sync-prop-id slot-key parent-id :from->canonical)
                                 [:compound-object/slot-sync slot-key :to-canonical]
                                 parent-avatar-id canonical-avatar-id)
-          (install-content-copy to-prop-id
+          (install-content-copy (sync-prop-id slot-key parent-id :canonical->from)
                                 [:compound-object/slot-sync slot-key :from-canonical]
                                 canonical-avatar-id parent-avatar-id)
           (net/assoc-net-dict-entry from-key #{:installed})
@@ -273,9 +262,8 @@
 
 (defn ensure-accessor-avatar
   [n slot-key parent-id]
-  (let [id (avatar-cell-id slot-key parent-id)]
-    (-> (cond-> n
-          (not (contains? (net/net-env n) id)) (nb/install-cell id))
+  (let [id (accessor-avatar-id slot-key parent-id)]
+    (-> (nb/ensure-cell n id)
         (net/assoc-net-dict-entry (avatar-key slot-key parent-id) id)
         (net/update-net-dict-entry core/slot-index-key
                                    #(update (or % {})
@@ -283,31 +271,14 @@
                                             (fnil conj #{})
                                             parent-id)))))
 
-(defn ensure-accessor-route
-  [collection-net slot-key parent-id]
-  (let [n0 (ensure-accessor-avatar collection-net slot-key parent-id)
-        n1 (ensure-canonical-cell n0 slot-key)
-        canonical-avatar-id (canonical-cell-id slot-key)]
-    (reduce
-     (fn [n parent-id*]
-       (let [n* (ensure-accessor-avatar n slot-key parent-id*)
-             parent-avatar-id (accessor-avatar-id slot-key parent-id*)]
-         (ensure-accessor-bi-sync n*
-                                  slot-key
-                                  parent-id*
-                                  parent-avatar-id
-                                  canonical-avatar-id)))
-     n1
-     (accessor-parent-ids n1 slot-key))))
-
 (defn- ensure-accessor-slot-topology
   [collection-net slot-key parent-ids]
   (let [n0 (ensure-canonical-cell collection-net slot-key)
-        canonical-avatar-id (canonical-cell-id slot-key)]
+        canonical-avatar-id (net/network-dict-entry n0 (canonical-cell-key slot-key))]
     (reduce
      (fn [n parent-id]
        (let [n* (ensure-accessor-avatar n slot-key parent-id)
-             parent-avatar-id (accessor-avatar-id slot-key parent-id)]
+             parent-avatar-id (net/network-dict-entry n* (avatar-key slot-key parent-id))]
          (ensure-accessor-bi-sync n*
                                   slot-key
                                   parent-id
@@ -316,17 +287,18 @@
      n0
      parent-ids)))
 
+(defn ensure-accessor-route
+  [collection-net slot-key parent-id]
+  (let [n (ensure-accessor-avatar collection-net slot-key parent-id)]
+    (ensure-accessor-slot-topology n slot-key (accessor-parent-ids n slot-key))))
+
 (defn refine-accessor-network
   [collection-net]
   (let [n0 (as-accessor-network collection-net)
         slot-index (or (net/network-dict-entry n0 core/slot-index-key) {})]
     (if (= slot-index (net/network-dict-entry n0 refined-slot-index-key))
       n0
-      (-> (reduce-kv
-           (fn [n slot-key parent-ids]
-             (ensure-accessor-slot-topology n slot-key parent-ids))
-           n0
-           slot-index)
+      (-> (reduce-kv ensure-accessor-slot-topology n0 slot-index)
           (net/assoc-net-dict-entry refined-slot-index-key slot-index)))))
 
 (defn attach-network-slot-sync

@@ -19,11 +19,8 @@
 (def ^:private lexical-topology-key
   :propagators.compiler.model.env.index/lexical-topology)
 
-(defn stable-node-id
-  [& parts]
-  (ids/->NodeId
-   (java.util.UUID/nameUUIDFromBytes
-    (.getBytes (pr-str parts) java.nio.charset.StandardCharsets/UTF_8))))
+(defn stable-node-id [& parts]
+  (ids/derived-id parts))
 
 (defn- nested-network
   [network [_kind cell-id]]

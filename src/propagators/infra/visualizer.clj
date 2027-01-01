@@ -12,18 +12,13 @@
             [propagators.infra.propagator :as prop]
             [propagators.infra.relationship :as relationship]
             [propagators.infra.relationship-observer :as relationship-observer]
-            [propagators.infra.semantic-trace :as trace])
-  (:import [java.nio.charset StandardCharsets]
-           [java.util UUID]))
+            [propagators.infra.semantic-trace :as trace]))
 
 (def view-types #{:cell-window :cell-history :hierarchy :juxtapose :collection :graph})
 (def directions #{:inputs :outputs})
 
-(defn stable-id
-  [& parts]
-  (ids/->NodeId
-   (UUID/nameUUIDFromBytes
-    (.getBytes (pr-str parts) StandardCharsets/UTF_8))))
+(defn stable-id [& parts]
+  (ids/derived-id parts))
 
 (defn view-declaration?
   [candidate]

@@ -13,9 +13,7 @@
             [propagators.infra.network-builder :as nb]
             [propagators.infra.propagator :as prop]
             [propagators.infra.runner :as runner]
-            [propagators.infra.stdlib.prop :as stdlib-prop])
-  (:import [java.nio.charset StandardCharsets]
-           [java.util UUID]))
+            [propagators.infra.stdlib.prop :as stdlib-prop]))
 
 (defn p:layer
   "Bidirectional sync between a layer value cell and a layered object slot."
@@ -41,12 +39,8 @@
        (sort-by pr-str)
        first))
 
-(defn- stable-layer-id
-  [& parts]
-  (ids/->NodeId
-   (UUID/nameUUIDFromBytes
-    (.getBytes (pr-str (into [:layered/transport] parts))
-               StandardCharsets/UTF_8))))
+(defn- stable-layer-id [& parts]
+  (ids/derived-id (into [:layered/transport] parts)))
 
 (defn- add-installer
   [{:keys [net props]} installer]

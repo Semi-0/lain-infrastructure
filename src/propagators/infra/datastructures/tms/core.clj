@@ -14,9 +14,7 @@
             [propagators.infra.message :refer [message]]
             [propagators.infra.network :as net]
             [propagators.infra.network-builder :as nb]
-            [propagators.infra.propagator :as prop])
-  (:import [java.nio.charset StandardCharsets]
-           [java.util UUID]))
+            [propagators.infra.propagator :as prop]))
 
 (def reducer-id :tms/default)
 (def claim-kind :claim)
@@ -28,11 +26,8 @@
 (def indexed-content-key :tms/indexed?)
 (def index-key :tms/index)
 
-(defn- stable-node-id
-  [& seed]
-  (ids/->NodeId
-   (UUID/nameUUIDFromBytes
-    (.getBytes (pr-str seed) StandardCharsets/UTF_8))))
+(defn- stable-node-id [& seed]
+  (ids/derived-id seed))
 
 (defn claim
   [claim-id proposition v supports]
