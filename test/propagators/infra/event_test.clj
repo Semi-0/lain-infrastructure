@@ -236,3 +236,29 @@
     (is (= 524288 (event/reading result)))
     (is (= 1 (count (event/stamps (event/latest-facts newest)))))
     (is (= #{:single} (set (map :source (event/combined-evidence [result])))))))
+
+(deftest feedback-with-no-new-evidence-reaches-a-fixed-point
+  (let [x (event/active-event :x :clock 1 0)]
+    (doseq [feedback [(fn [v] (event/lift :sum + [v 0] [nil 0]))
+                      (fn [v] (event/lift :sum + [v v] [nil nil]))]]
+      ;; Bound the loop so a regression reports the new facts instead of hanging.
+      (let [revisit (fn [v] (event/merge-content v (feedback v)))
+            snapshots (take 5 (rest (iterate revisit x)))]
+        (is (= [2 2 2 2 2] (mapv #(count (event/facts %)) snapshots)))
+        (is (every? #(= 0 (event/reading %)) snapshots))
+        (is (every? #(= (event/stamps [x]) (event/stamps (event/latest-facts %)))
+                    snapshots))))))
+
+(deftest reconverging-paths-advance-only-as-their-source-advances
+  (let [x #(event/active-event :x :clock % %)
+        add #(event/lift :sum + [%1 %2] [nil nil])
+        stamp #(event/stamps (event/latest-facts %))
+        pending (add (x 1) (add (x 2) (x 3)))
+        closer (add (add (x 3) (x 2)) (x 2))
+        ready (add (x 3) (add (x 3) (x 3)))]
+    (is (= (stamp pending) (stamp (add (add (x 3) (x 1)) (x 2)))))
+    (is (= (stamp pending) (stamp (add pending pending))))
+    (is (event/later? (stamp closer) (stamp pending)))
+    (is (event/later? (stamp ready) (stamp closer)))
+    (is (value/nothing? (event/reading (content pending closer))))
+    (is (= 9 (event/reading (content ready closer pending))))))

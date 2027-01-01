@@ -304,17 +304,12 @@
   [(pr-str (:input-id e))
    (pr-str (:source e))])
 
-(defn- ticks [entry]
-  (or (::ticks entry) {(:timestamp entry) 1}))
-
 (defn- evidence-entry-rank [e]
-  ;; Compare the size first, then the newest tick and its multiplicity,
-  ;; and continue from there without expanding repeated paths.
-  (let [counts (ticks e)]
-    (conj (evidence-identity-rank e)
-          (reduce +' (vals counts))
-          (reduce (fn [older [revision n]] [revision n older]) []
-                  (sort-by first (map (fn [[t n]] [(time-rank t) n]) counts))))))
+  ;; A mixed revision follows its predecessor and precedes its settled
+  ;; successor. Repeating a revision on another path never advances time.
+  (let [latest (time-rank (:timestamp e))]
+    (conj (evidence-identity-rank e) latest
+          (if (contains? e ::earliest) (time-rank (::earliest e)) latest))))
 
 (defn- newer-evidence-entry
   [a b]
@@ -518,6 +513,14 @@
     (and (vector? origin) (= :event/derived (first origin))
          (set? (peek origin)) (set? (timestamp fact)))))
 
+(defn- join-stamps [a b]
+  (if (= a b)
+    a
+    (let [latest (newer-evidence-entry a b)
+          x (::earliest a (:timestamp a))
+          y (::earliest b (:timestamp b))]
+      (assoc latest ::earliest (if (later? x y) y x)))))
+
 (defn stamps
   "Record each source revision, including withdrawals. At a join one
   source can arrive over several paths. Distinguish a mixed revision
@@ -529,11 +532,8 @@
                             [{:input-id (input-id fact) :source (source fact)
                               :timestamp (timestamp fact)}]))
                         facts)]
-    (set (for [[_ group] (group-by (juxt :input-id :source) entries)]
-           (if (next group)
-             (assoc (reduce newer-evidence-entry group)
-                    ::ticks (apply merge-with +' (map ticks group)))
-             (first group))))))
+    (into #{} (map #(reduce join-stamps %))
+          (vals (group-by (juxt :input-id :source) entries)))))
 
 (defn- origins [fact]
   (if (lifted? fact)
