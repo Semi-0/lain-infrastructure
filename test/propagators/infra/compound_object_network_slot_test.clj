@@ -595,3 +595,27 @@
                    [:tms/premise :route]))
     (is (= 7 (projection disabled reader)))
     (is (= 5 (projection disabled field)))))
+
+(deftest stale-scalar-does-not-fill-a-new-field-during-a-simultaneous-switch
+  (let [[owner a b reader] (repeatedly 4 new-node-id)
+        selected #(tms/distributed-input-update %1 (obj/accessor-declaration 'details %2) %1 1 :choice)
+        initial (-> (nb/install-cells [owner a b reader])
+                    (tell a 5)
+                    (tell owner (selected :a a))
+                    (read-slot 'details reader owner))
+        [tasks revised] (core/eval-cell owner
+                                        (msg/message owner (tms/merge-distributed-content
+                                                            (tms/distributed-premise-update :a 2 false)
+                                                            (selected :b b))) initial)
+        requester (first (filter #(= [:compound-object/network-slot 'details]
+                                      (prop/prop-name (net/network-env-lookup revised %)))
+                                 (:outputs (get (net/net-graph revised) owner))))
+        ;; Run the new reader first, before delivering the withdrawal to the old link.
+        activated (nb/run-propagators revised [requester])
+        settled (nb/run-propagators activated tasks)
+        supplied (tell settled b 7)]
+    (is (empty? (obj/accessor-declarations-for initial reader)))
+    (is (value/nothing? (net/network-cell-content settled b)))
+    (is (value/nothing? (projection settled reader)))
+    (is (= 7 (projection supplied reader)))
+    (is (= #{:b} (supports supplied reader)))))

@@ -81,6 +81,7 @@
       (reduce (fn [fields id]
                 (let [name (prop/prop-name (net/network-env-lookup network id))]
                   (if (and (vector? name) (= ::supported-slot (first name))
+                           (= collection-id (nth name 3))
                            (projected-by? id (net/network-cell-content network (nth name 2))))
                     (assoc-in fields [(second name) (nth name 2)] {:strategy :network-slot})
                     fields)))
@@ -298,10 +299,19 @@
       (not (projected-by? link source))
       (message target (tms/distributed-projection-update link owner source previous)))))
 
+(defn- independent-assignment? [n collection-id key parent]
+  ;; A new peer can activate before the previous projection is withdrawn.
+  ;; Never feed the owner's own evidence into its new physical field.
+  (let [current (tms/distributed-base-value (net/network-cell-strongest n parent))]
+    (and (not (value/unusable? current))
+         (not (compound-merge/accessor-network? current))
+         (not (projected-by? [::supported-slot collection-id key] (net/network-cell-content n parent)))
+         (not (contains? (get (accessor-declarations-for n collection-id) key) parent)))))
+
 (defn- supported-slot-link [collection-id key parent peer]
   (let [link (compound-merge/peer-slot-id [::supported-slot key parent] peer collection-id)]
     (patch/declare-propagator
-     link [::supported-slot key parent] [collection-id peer parent] [peer parent]
+     link [::supported-slot key parent collection-id peer] [collection-id peer parent] [peer parent]
      (fn [_ _ n]
        (let [owner (net/network-cell-content n collection-id)
              base (tms/distributed-base-value (net/network-cell-strongest n collection-id))
@@ -309,11 +319,9 @@
                           (contains? (compound-merge/accessor-parent-ids base key) peer))
              field (net/network-cell-content n peer)
              reader (net/network-cell-content n parent)]
-         ;; A requested slot can already have an empty topology from another
-         ;; reader. Do not feed that request back as evidence for the field.
          (let [[source target] (if (or (projected-by? link field)
                                        (and (value/nothing? field)
-                                            (not (compound-merge/accessor-network? reader))))
+                                            (independent-assignment? n collection-id key parent)))
                                  [reader peer]
                                  [field parent])]
            (when-let [m (projected-slot-message n link owner source target active?)] [m])))))))
