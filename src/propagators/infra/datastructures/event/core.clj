@@ -2,7 +2,7 @@
   "Discrete source-aware event partial information."
   (:require [clojure.set :as set]
             [propagators.infra.cells.value :as value]
-            [propagators.infra.datastructures.compound-object :as obj]
+            [propagators.infra.datastructures.compound-object.core :as obj]
             [propagators.infra.network :as net]))
 
 (def fact-kind :event/fact)
@@ -28,6 +28,7 @@
 (def value-key (obj/internal-metadata-key :event :value))
 (def source-state-key (obj/internal-metadata-key :event :source-state))
 (def evidence-key (obj/internal-metadata-key :event :evidence))
+(def supports-key (obj/internal-metadata-key :event :supports))
 (def projection-facts-key (obj/internal-metadata-key :event :projection-facts))
 (def fact-slots-key (obj/internal-metadata-key :event :fact-slots))
 (def latest-state-key (obj/internal-metadata-key :event :latest-state))
@@ -40,7 +41,7 @@
   [input-id source timestamp])
 
 (defn event-fact
-  [{:keys [input-id source timestamp value source-state evidence]
+  [{:keys [input-id source timestamp value source-state evidence supports]
     :or {source-state active-state}}]
   (net/assoc-net-dict-entry
    (obj/compound-object
@@ -53,7 +54,8 @@
              timestamp-key timestamp
              value-key value
              source-state-key source-state}
-      evidence (assoc evidence-key evidence)))
+      evidence (assoc evidence-key evidence)
+      (seq supports) (assoc supports-key supports)))
    protocol-dict-key
    protocol-id))
 
@@ -95,6 +97,7 @@
 (defn event-value [fact] (obj/slot-value fact value-key))
 (defn source-state [fact] (obj/slot-value fact source-state-key))
 (defn explicit-evidence [fact] (obj/slot-value fact evidence-key))
+(defn fact-supports [fact] (obj/slot-value fact supports-key))
 
 (defn active? [fact] (= active-state (source-state fact)))
 (defn retracted? [fact] (= retracted-state (source-state fact)))
@@ -216,7 +219,8 @@
        (= (source a) (source b))
        (= (timestamp a) (timestamp b))
        (= (event-value a) (event-value b))
-       (= (source-state a) (source-state b))))
+       (= (source-state a) (source-state b))
+       (= (fact-supports a) (fact-supports b))))
 
 (defn- merge-fact
   [slots fact]
@@ -234,7 +238,8 @@
   [facts]
   (if (or (nil? facts) (value/contradiction? facts))
     #{}
-    (set (mapcat fact-evidence (filter event-fact? facts)))))
+    (into #{} (mapcat #(concat (fact-evidence %) (fact-supports %)))
+           (filter event-fact? facts))))
 
 (defn- event-contradiction
   [content & fact-groups]
@@ -299,10 +304,17 @@
   [(pr-str (:input-id e))
    (pr-str (:source e))])
 
-(defn- evidence-entry-rank
-  [e]
-  (conj (evidence-identity-rank e)
-        (time-rank (:timestamp e))))
+(defn- ticks [entry]
+  (or (::ticks entry) {(:timestamp entry) 1}))
+
+(defn- evidence-entry-rank [e]
+  ;; Compare the size first, then the newest tick and its multiplicity,
+  ;; and continue from there without expanding repeated paths.
+  (let [counts (ticks e)]
+    (conj (evidence-identity-rank e)
+          (reduce +' (vals counts))
+          (reduce (fn [older [revision n]] [revision n older]) []
+                  (sort-by first (map (fn [[t n]] [(time-rank t) n]) counts))))))
 
 (defn- newer-evidence-entry
   [a b]
@@ -381,6 +393,14 @@
   [content]
   (vals (latest-facts-by-source content)))
 
+(defn supports
+  "Justifications selected by temporal inputs. Keep these independent of
+  clock evidence. A premise revision is never an event source."
+  [v]
+  (cond
+    (value/contradiction? v) (filter :support/premise (value/contradiction-provenance v))
+    (and (net/network? v) (event-protocol-value? v)) (mapcat fact-supports (active-facts v))))
+
 (defn active-values
   [content]
   (into {}
@@ -393,7 +413,8 @@
   (let [active (active-facts content)]
     (if (empty? active)
       value/nothing
-      (if (< 1 (count (set (map event-value active))))
+      (if (or (some (comp value/contradiction? event-value) active)
+              (< 1 (count (set (map event-value active)))))
         (event-contradiction content active)
         (let [timestamp-counts (frequencies (map timestamp active))]
         (net/assoc-net-dict-entry
@@ -414,12 +435,49 @@
          protocol-dict-key
          protocol-id))))))
 
+(defn current
+  "Read temporal content carried inside another protocol without changing
+  the stored facts. A projection or a non-event value is already current."
+  [v]
+  (if (and (net/network? v) (or (event-content? v) (event-fact? v)))
+    (strongest-value v)
+    v))
+
+(defn reading
+  "Extract one agreed reading, preserving absence and contradiction."
+  [v]
+  (let [p (current v)]
+    (if (and (net/network? p) (event-projection? p))
+      (event-value (first (projection-facts p)))
+      p)))
+
 (defn fact-evidence
   [fact]
   (or (explicit-evidence fact)
       #{{:input-id (input-id fact)
          :source (source fact)
          :timestamp (timestamp fact)}}))
+
+(defn includes-history?
+  "Every fact and its explicit evidence remain intact in a larger history."
+  [larger smaller]
+  (let [slots (fact-slots larger)]
+    (every? (fn [[key fact]]
+              (when-let [candidate (get slots key)]
+                (and (same-fact? candidate fact)
+                     (= (fact-evidence candidate) (fact-evidence fact)))))
+            (fact-slots smaller))))
+
+(defn shared-history
+  "Join independently supported observations of the same event inputs.
+  Reject unrelated signals and disagreeing claims, including evidence."
+  [values]
+  (when (and (every? event-content? values)
+             (apply = (map #(into #{} (map input-id) (facts %)) values)))
+    (let [all (reduce merge-content values)]
+      (when (and (not (value/contradiction? all))
+                 (every? #(includes-history? all %) values))
+        all))))
 
 (defn same-source-compatible?
   [facts]
@@ -455,85 +513,61 @@
           [[]]
           colls))
 
-(defn- lift-arg
-  [content base-value]
+(defn- lifted? [fact]
+  (let [origin (source fact)]
+    (and (vector? origin) (= :event/derived (first origin))
+         (set? (peek origin)) (set? (timestamp fact)))))
+
+(defn stamps
+  "Record each source revision, including withdrawals. At a join one
+  source can arrive over several paths. Distinguish a mixed revision
+  from its settled successor without storing one entry per path."
+  [facts]
+  (let [entries (mapcat (fn [fact]
+                          (if (lifted? fact)
+                            (timestamp fact)
+                            [{:input-id (input-id fact) :source (source fact)
+                              :timestamp (timestamp fact)}]))
+                        facts)]
+    (set (for [[_ group] (group-by (juxt :input-id :source) entries)]
+           (if (next group)
+             (assoc (reduce newer-evidence-entry group)
+                    ::ticks (apply merge-with +' (map ticks group)))
+             (first group))))))
+
+(defn- origins [fact]
+  (if (lifted? fact)
+    (peek (source fact))
+    [[(input-id fact) (source fact)]]))
+
+(defn- choices [content base]
   (if (event-bearing? content)
-    (let [active (active-facts content)]
-      {:event? true
-       :choices (mapv (fn [fact]
-                        {:value (event-value fact)
-                         :fact fact})
-                      active)
-       :retraction-facts (if (seq active)
-                           active
-                           (latest-facts content))})
-    {:event? false
-     :choices (if (value/unusable? base-value)
-                []
-                [{:value base-value}])
-     :retraction-facts []}))
+    (for [fact (latest-facts content)] {:value (event-value fact) :fact fact})
+    (when-not (value/unusable? base) [{:value base}])))
 
-(defn- tuple-compatible?
-  [tuple]
-  (same-source-compatible? (keep :fact tuple)))
-
-(defn- tuple-evidence
-  [tuple]
-  (canonical-evidence-set (mapcat fact-evidence (keep :fact tuple))))
-
-(defn- derived-source
-  [claim-id evidence]
-  [:event/derived
-   claim-id
-   (set (map (juxt :input-id :source) evidence))])
-
-(defn- derived-timestamp
-  [evidence]
-  (canonical-evidence-set evidence))
-
-(defn- derived-active-event
-  [claim-id evidence result]
-  (let [evidence (canonical-evidence-set evidence)]
+(defn- derived [claim-id f clock conflict reasons tuple]
+  (let [facts (keep :fact tuple)
+        evidence (canonical-evidence-set (mapcat fact-evidence facts))
+        active (and (every? active? facts) (or conflict (same-source-compatible? facts)))]
     (event-fact {:input-id claim-id
-                 :source (derived-source claim-id evidence)
-                 :timestamp (derived-timestamp evidence)
-                 :value result
-                 :evidence evidence})))
-
-(defn- derived-retraction-event
-  [claim-id evidence]
-  (let [evidence (canonical-evidence-set evidence)]
-    (event-fact {:input-id claim-id
-                 :source (derived-source claim-id evidence)
-                 :timestamp (derived-timestamp evidence)
-                 :source-state retracted-state
-                 :evidence evidence})))
+                 :source [:event/derived claim-id (into #{} (mapcat origins) facts)]
+                 :timestamp clock
+                 :evidence (or conflict evidence)
+                 :supports (or reasons (into #{} (mapcat fact-supports) facts))
+                 :source-state (if active active-state retracted-state)
+                 :value (when active
+                          (if conflict value/contradiction (apply f (map :value tuple))))})))
 
 (defn lift
-  "Lift a scalar function over active event facts.
-
-  `arg-contents` are used to find event facts; `arg-bases` are the already
-  unwrapped scalar values for non-event inputs."
+  "Lift a scalar function over the current source tuples. A withdrawn or
+  incompatible tuple must retire even when other tuples remain active."
   [claim-id f arg-contents arg-bases]
-  (let [args (mapv lift-arg arg-contents arg-bases)
-        event? (some :event? args)]
-    (when event?
-      (let [tuples (cartesian-product (map :choices args))
-            compatible-tuples (filter tuple-compatible? tuples)
-            active (mapv (fn [tuple]
-                           (let [evidence (tuple-evidence tuple)]
-                             (derived-active-event claim-id
-                                                   evidence
-                                                   (apply f (map :value tuple)))))
-                         compatible-tuples)]
-        (cond
-          (seq active)
-          (content-value active)
-
-          (some (comp seq :retraction-facts) args)
-          (let [evidence (canonical-evidence-set
-                          (mapcat fact-evidence
-                                  (mapcat :retraction-facts args)))]
-            (derived-retraction-event claim-id evidence))
-
-          :else value/nothing)))))
+  (when (some event-bearing? arg-contents)
+    (let [events (filter event-bearing? arg-contents)
+          clock (stamps (mapcat latest-facts events))
+          conflict (when (some value/contradiction? arg-bases)
+                     (combined-evidence events))
+          reasons (when conflict (into #{} (mapcat supports) events))]
+      (if-let [tuples (seq (cartesian-product (map choices arg-contents arg-bases)))]
+        (content-value (map #(derived claim-id f clock conflict reasons %) tuples))
+        value/nothing))))

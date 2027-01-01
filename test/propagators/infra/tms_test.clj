@@ -4,6 +4,7 @@
             [propagators.infra.cells.value :as value]
             [propagators.infra.core :as core]
             [propagators.infra.datastructures.behavior :as behavior]
+            [propagators.infra.datastructures.event :as event]
             [propagators.infra.datastructures.compound-object :as obj]
             [propagators.infra.datastructures.reducer-cell :as reducer]
             [propagators.infra.datastructures.tms :as tms]
@@ -465,3 +466,32 @@
     (is (= first-pass (merge-inputs first-pass (project :outer returned))))
     (is (value/contradiction? (tms/strongest-distributed-value both)))
     (is (= 2 (tms/distributed-base-value (tms/strongest-distributed-value restored))))))
+
+(deftest independent-support-for-one-timeline-keeps-all-histories
+  (let [sample #(event/active-event :temp :sensor % (inc %))
+        history (fn [& ts] (event/content-value (map sample ts)))
+        propose (fn [id payload] (tms/distributed-input-update id payload id 1 :program))
+        a (propose :a (history 1 2))
+        b (propose :b (history 2 3))
+        project #(tms/distributed-base-value (tms/strongest-distributed-value %))
+        readings #(into #{} (map event/timestamp) (event/facts (project %)))
+        merge-two tms/merge-distributed-content]
+    (doseq [storage [identity indexed]]
+      (doseq [[left right] [[a b] [b a]]]
+        (let [both (merge-two (storage left) right)
+              first-only (merge-two both (tms/distributed-premise-update :b 2 false))
+              restored (merge-two first-only (tms/distributed-premise-update :b 3 true))]
+          (is (= #{1 2 3} (readings both)))
+          (is (= #{1 2} (readings first-only)))
+          (is (= #{1 2 3} (readings restored)))
+          (is (= [4] (mapv event/event-value (event/active-facts (project restored)))))
+          (is (= #{1 2 3} (readings both)))))
+      (is (= #{1 2 3} (readings (merge-two (storage a) (propose :a (history 1 2 3))))))
+      (is (= #{1 2} (readings (merge-two (storage a) (propose :a (history 1))))))
+      (is (value/contradiction? (merge-two (storage a) (propose :a (history 2 3)))))
+      (doseq [other [(event/active-event :temp :sensor 2 99)
+                     (event/active-event :another :sensor 2 3)
+                     (event/event-fact {:input-id :temp :source :sensor :timestamp 2 :value 3
+                                        :evidence #{{:input-id :temp :source :another :timestamp 2}}})]]
+        (is (value/contradiction?
+             (project (merge-two (storage a) (propose :b (event/content-value [other]))))))))))

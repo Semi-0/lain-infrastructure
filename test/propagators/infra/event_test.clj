@@ -180,3 +180,59 @@
     (is (not (event/later? (stamp 9) (stamp 9))))
     (is (not (event/later? (stamp 9) (stamp 10))))
     (is (event/later? 10 9))))
+
+(deftest a-derived-reading-retires-just-the-withdrawn-source
+  (let [west (event/active-event :temp :west 1 2)
+        east (event/active-event :temp :east 1 2)
+        off (event/retraction-event :temp :east 2)
+        later (event/active-event :temp :west 3 3)
+        inputs (rest (reductions event/merge-content value/nothing [west east off later]))
+        updates (mapv #(event/lift :plus-one inc [%] [nil]) inputs)
+        result (reduce event/merge-content updates)
+        reordered (reduce event/merge-content (reverse updates))]
+    (doseq [content [result reordered]]
+      (is (= 7 (count (event/facts content))))
+      (is (= [4] (mapv event/event-value (event/active-facts content))))
+      (is (= #{:west} (set (map :source (event/combined-evidence [content])))))
+      (is (= [true false] (sort-by not (map event/active? (event/latest-facts content))))))))
+
+(deftest reselecting-an-arm-keeps-its-source-while-the-evidence-changes
+  (let [select (fn [tick n more]
+                 (let [guard #{{:input-id :test :source :switch :timestamp tick}}]
+                   (event/event-fact {:input-id :arm :source :selection
+                                      :timestamp {:guard guard :selected more}
+                                      :evidence (into guard more) :value n})))
+        x #{{:input-id :value :source :sensor :timestamp 4}}
+        before (select 1 7 x)
+        after (select 2 42 #{})
+        derive (fn [v] (event/lift :double #(* % 2) [(event/lift :inc inc [v] [nil])] [nil]))
+        result (event/merge-content (derive before) (derive after))]
+    (is (= 2 (count (event/facts result))))
+    (is (= [86] (mapv event/event-value (event/active-facts result))))
+    (is (= (event/fact-evidence after) (event/combined-evidence [result])))
+    (is (= (event/fact-evidence before) (event/combined-evidence [(derive before)])))))
+
+(deftest an-in-flight-join-does-not-poison-its-current-reading
+  (let [x #(event/active-event :x :clock % %)
+        add #(event/lift :sum + [%1 %2] [nil nil])
+        via #(event/lift :derived inc [%] [nil])
+        before (add (x 1) (via (x 1)))
+        waiting (add (x 2) (via (x 1)))
+        after (add (x 2) (via (x 2)))]
+    (is (value/nothing? (event/reading (content before waiting))))
+    (is (= 5 (event/reading (content before waiting after))))
+    (is (= 5 (event/reading (content after waiting before))))
+    (is (= #{{:input-id :x :source :clock :timestamp 2}}
+           (event/combined-evidence [(content waiting after)])))))
+
+(deftest repeated-joins-have-one-clock-entry-per-source
+  (let [cascade (fn [tick]
+                  (reduce (fn [node i]
+                            (event/lift [:add i] + [node node] [nil nil]))
+                          (event/active-event :x :single tick tick)
+                          (range 18)))
+        newest (cascade 2)
+        result (content (cascade 1) newest)]
+    (is (= 524288 (event/reading result)))
+    (is (= 1 (count (event/stamps (event/latest-facts newest)))))
+    (is (= #{:single} (set (map :source (event/combined-evidence [result])))))))

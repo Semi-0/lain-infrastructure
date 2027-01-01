@@ -7,6 +7,7 @@
             [propagators.infra.cells.value :as value]
             [propagators.infra.datastructures.compound-object.core :as obj]
             [propagators.infra.datastructures.compound-object.merge :as accessor]
+            [propagators.infra.datastructures.event.core :as event]
             [propagators.infra.datastructures.named-network :as named]
             [propagators.infra.datastructures.reducer-cell :as reducer]
             [propagators.infra.ids :as ids]
@@ -153,17 +154,17 @@
   [active-premises c]
   (every? active-premises (supports c)))
 
-(defn- proposition-entry
-  [claims]
-  (let [values (set (map claim-value claims))]
-    (if (= 1 (count values))
-      {:tms/status :justified
-       :tms/value (first values)
-       :tms/claims (set (map claim-id claims))}
-      {:tms/status :conflict
-       :tms/value value/contradiction
-       :tms/values values
-       :tms/claims (set (map claim-id claims))})))
+(defn- agreement [values ids]
+  ;; Distinct premise sets can witness different revisions of one signal.
+  ;; Preserve the individual claims. Combine just their active view.
+  (let [only? (= 1 (count values))
+        timeline (when-not only? (event/shared-history values))]
+    (if (or only? timeline)
+      {:tms/status :justified :tms/value (if only? (first values) timeline) :tms/claims ids}
+      {:tms/status :conflict :tms/value value/contradiction :tms/values values :tms/claims ids})))
+
+(defn- proposition-entry [claims]
+  (agreement (into #{} (map claim-value) claims) (into #{} (map claim-id) claims)))
 
 (defn tms-view
   [slots]
@@ -285,16 +286,21 @@
   (= (fact-data a) (fact-data b)))
 
 (defn- refined-claim [a b]
-  ;; A late slot extends an existing structure. Only accept comparable
-  ;; topologies under the very same claim, proposition and supporting evidence.
-  (when (and (claim? a) (claim? b))
+  ;; Only comparable extensions of the same claim, proposition and supporting
+  ;; evidence may refine a slot. Neither a changed fact nor a replacement fits.
+  (when (and (claim? a) (claim? b)
+             (= (dissoc (claim-data a) :tms/value)
+                (dissoc (claim-data b) :tms/value)))
     (let [x (claim-value a) y (claim-value b)]
-      (when (and (accessor/accessor-network? x) (accessor/accessor-network? y)
-                 (= (dissoc (claim-data a) :tms/value)
-                    (dissoc (claim-data b) :tms/value)))
+      (cond
+        (and (accessor/accessor-network? x) (accessor/accessor-network? y))
         (cond
           (= true (named/named-network->= x y)) a
-          (= true (named/named-network->= y x)) b)))))
+          (= true (named/named-network->= y x)) b)
+        (and (event/event-content? x) (event/event-content? y))
+        (cond
+          (event/includes-history? x y) a
+          (event/includes-history? y x) b)))))
 
 (defn- merge-slot-maps
   [content update]
@@ -352,14 +358,7 @@
   (let [value->claims (get-in index [:active-values proposition])
         values (keys value->claims)
         entry (when (seq values)
-                (if (= 1 (count values))
-                  {:tms/status :justified
-                   :tms/value (first values)
-                   :tms/claims (set (mapcat val value->claims))}
-                  {:tms/status :conflict
-                   :tms/value value/contradiction
-                   :tms/values (set values)
-                   :tms/claims (set (mapcat val value->claims))}))]
+                (agreement (set values) (into #{} (mapcat val) value->claims)))]
     (if entry
       (assoc-in index [:propositions proposition] entry)
       (update index :propositions dissoc proposition))))
