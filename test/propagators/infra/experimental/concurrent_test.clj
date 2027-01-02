@@ -1,6 +1,7 @@
 (ns propagators.infra.experimental.concurrent-test
   (:require [clojure.test :refer [deftest is]]
             [propagators.infra.cells.value :as value]
+            [clojure.set :as sets]
             [propagators.infra.cells.merge :as cm]
             [propagators.infra.experimental.runner.concurrent :as cr]
             [propagators.infra.helpers.task-queue :as tq]
@@ -197,3 +198,51 @@
       (is (= :failed (:status result)))
       (is (= #{a b} (set (map :id (:failures result)))))
       (is (= n (:network result))))))
+
+(deftest stale-restrictions-remerge-without-reactivation
+  (with-pool pool
+    (let [x (ids/new-node-id)
+          domain #{1 2 3 4 5}
+          initial (nb/install-cell net/empty-net x domain domain)
+          merge-cell cm/cell-merge strongest cm/strongest-value]
+      (with-redefs [cm/cell-merge (fn [old incoming n]
+                                    (if (set? old) (sets/intersection old incoming)
+                                        (merge-cell old incoming n)))
+                    cm/strongest-value (fn [c n] (if (set? c) c (strongest c n)))]
+        (doseq [[left right] [[#{1 2 3} #{3 4 5}] [#{1} #{2}] [#{2} #{2}]]
+                reuse? [true false]]
+          (let [both (CountDownLatch. 2)
+                calls (atom 0)
+                send-set (fn [s] (fn [_] (swap! calls inc) (meet! both) s))
+                [a n] (install initial [] x (send-set left))
+                [b n] (install n [] x (send-set right))
+                allowed (fn [_ m _] (and reuse? (set? (:value m))))
+                run (cr/async-runner pool 2 #{a b} {:reusable? allowed})
+                result (run {:network n :tasks [a b]})
+                expected (sets/intersection left right)]
+            (is (= :completed (:status result)))
+            (is (= (if reuse? 2 3) @calls))
+            (is (= (if reuse? 0 1) (:retries result)))
+            (is (= expected (net/network-cell-content (:network result) x)))
+            (is (= expected (net/network-cell-strongest (:network result) x)))
+            (is (= domain (net/network-cell-strongest n x)))))))))
+
+(deftest stale-replacement-must-read-new-input
+  (with-pool pool
+    (let [[x y] (repeatedly 2 ids/new-node-id)
+          ready (promise) committed (promise)
+          [reader n] (install (nb/install-cells [x y]) [x] y
+                              (fn [g]
+                                (let [v (net/network-cell-strongest g x)]
+                                  (if (value/nothing? v)
+                                    (do (deliver ready true) (deref committed 5000 nil) 0)
+                                    v))))
+          [writer n] (install n [] x (fn [_] (deref ready 5000 nil) 42))
+          [signal n] ((prop/construct-propagator
+                       (fn [_ _ _] (deliver committed true) nil) [x] []) n)
+          run (cr/async-runner pool 2 #{reader writer signal}
+                               {:reusable? (fn [_ m _] (set? (:value m)))})
+          result (run {:network n :tasks [reader writer signal]})]
+      (is (= :completed (:status result)))
+      (is (pos? (:retries result)))
+      (is (= 42 (net/network-cell-strongest (:network result) y))))))

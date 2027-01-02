@@ -89,13 +89,13 @@
        (ref-set (slots id) (get (:env after) id)))
      true)))
 
-(defn- refine [base slots id]
+(defn- refine [base slots id reusable?]
   (let [node (get (:graph base) id)
         outs (set (graph/node-output-ids node))
         reads (into outs (graph/node-input-ids node))]
-    (loop [attempt 0]
+    (loop [attempt 0 retained nil]
       (let [before (snapshot base slots reads)
-            {:keys [value error]} (activate id before)
+            {:keys [value error] :as activation} (or retained (activate id before))
             _ (when error (throw error))
             {:keys [messages effects]} (patch/normalize-activation-return (:activation-result value))
             writes (set (map :id messages))]
@@ -109,16 +109,24 @@
                            (identical? (:dict before) (:dict after))
                            (identical? (:relationship before) (:relationship after)))
               (throw (ex-info "Topology changes require the FIFO runner" {:id id})))
-            (if (publish! slots reads writes before after)
-              [id wake attempt]
-              (recur (inc attempt)))))))))
+            ;; Never reuse a computed cell or wake list. Only a certified
+            ;; message can be merged again against a new destination.
+            (cond
+              (publish! slots reads writes before after) [id wake attempt]
+              (and reusable? (= 1 (count messages))
+                   (reusable? id (first messages) before))
+              (recur attempt activation)
+              :else (recur (inc attempt) nil))))))))
 
 (defn async-runner
   "Opt-in for a fixed graph of certified pure, retryable, order-independent
   activations and cell handlers. Only direct cells, declared reads and writes,
   no effects or scoped routing. The caller owns the pool. Publication order
-  can vary. Quiescent and paused results contain immutable cells only."
-  [^ExecutorService pool width certified?]
+  can vary. Quiescent and paused results contain immutable cells only.
+  Optional :reusable? (id message snapshot) certifies that a single message
+  remains sound across ALL subsequent refinements in this run, even if its
+  inputs change. The default retries the entire activation."
+  [^ExecutorService pool width certified? & [{:keys [reusable?]}]]
   (when-not (pos-int? width) (throw (IllegalArgumentException. "Expected positive width")))
   (fn drive
     ([state] (drive state Long/MAX_VALUE))
@@ -136,7 +144,7 @@
                          (try
                            (when-not (certified? id)
                              (throw (ex-info "Uncertified asynchronous task" {:id id})))
-                           (refine network slots id)
+                           (refine network slots id reusable?)
                            (catch Exception e [id tq/empty-queue 0 e])))]
                (.submit done ^Callable job)
                (recur more (conj active id) (dec left) retries failures))
