@@ -4,7 +4,8 @@
             [propagators.infra.helpers.task-queue :as tq]
             [propagators.infra.runner :as r]
             [propagators.infra.runner-constructor :as ctor])
-  (:import [java.util.concurrent Callable ExecutorService Future RejectedExecutionException]))
+  (:import [clojure.lang Var]
+           [java.util.concurrent Callable ExecutorService Future RejectedExecutionException]))
 
 (defn- activate [id network]
   (r/evaluate-propagator id network {:success (fn [value _] {:value value})
@@ -23,8 +24,17 @@
 
 (defn- submit [^ExecutorService pool id network]
   (try
-    (let [^Callable task (bound-fn [] (activate id network))]
-      (.submit pool task))
+    ;; Convey thread bindings as in Clojure futures, restoring the caller-owned
+    ;; pool's previous frame even when an activation throws.
+    (let [frame (Var/cloneThreadBindingFrame)]
+      (.submit pool
+               (reify Callable
+                 (call [_]
+                   (let [prior (Var/getThreadBindingFrame)]
+                     (try
+                       (Var/resetThreadBindingFrame frame)
+                       (activate id network)
+                       (finally (Var/resetThreadBindingFrame prior))))))))
     (catch RejectedExecutionException _ nil)))
 
 (defn- commit [state [expected snapshot ^Future job]]

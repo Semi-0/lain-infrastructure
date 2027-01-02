@@ -99,3 +99,18 @@
       (binding [r/*advance-transform* observe]
         (is (= :completed (:status (run {:network n :tasks [a b]}))))
         (is (= [a b] @log))))))
+
+(deftest executor-bindings-are-restored-after-failure
+  (let [pool (Executors/newSingleThreadExecutor)
+        x (ids/new-node-id)
+        [a n] (install (nb/install-cells [x]) [] x (fn [_] (throw (ex-info "fail" {}))))
+        [b n] (install n [] x (fn [_] *reading*))
+        read-pool #(.get (.submit pool ^java.util.concurrent.Callable (fn [] *reading*)))]
+    (try
+      (is (= 0 (read-pool)))
+      (let [res (binding [*reading* 19]
+                  ((cr/runner pool 2 #{a b}) {:network n :tasks [a b]}))]
+        (is (= [a] (mapv :id (:failures res))))
+        (is (= 19 (net/network-cell-strongest (:network res) x))))
+      (is (= 0 (read-pool)))
+      (finally (.shutdownNow pool)))))
